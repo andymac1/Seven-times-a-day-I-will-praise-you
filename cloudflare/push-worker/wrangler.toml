@@ -10,10 +10,10 @@ crons = ["* * * * *"]
 binding = "DB"
 database_name = "seven-times-push"
 # Replace with the ID returned by: npx wrangler d1 create seven-times-push
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "d7b6f00e-4e4c-4de4-9a9b-cc182a6a4829"
 
 [vars]
-# Replace with your Cloudflare Pages URL (comma-separated if you have multiple domains)
-ALLOWED_ORIGINS = "https://your-project.pages.dev"
+# Live app origin for CORS (no trailing slash)
+ALLOWED_ORIGINS = "https://seven-times-praise.andrewt834.workers.dev"
 # Contact URI required by Web Push (mailto: or https://)
-VAPID_SUBJECT = "mailto:you@example.com"
+VAPID_SUBJECT = "mailto:andrewt834@gmail.com"
