@@ -64,6 +64,7 @@ export function createDefaultSettings(): UserSettings {
     enabledSlots: Array(DEFAULT_DAILY_COUNT).fill(true),
     notificationsEnabled: false,
     chimeEnabled: true,
+    bibleVersion: 'WEB',
   };
 }
 

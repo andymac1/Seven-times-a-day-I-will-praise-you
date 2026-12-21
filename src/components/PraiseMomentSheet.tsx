@@ -1,7 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Check, RefreshCw, X } from 'lucide-react';
-import { getVerseForSlot } from '../data/verses';
-import { PRAISE_THEMES, type PraiseTheme, type PraiseVerse } from '../types';
+import { getVerseForSlot, getVerseInVersion } from '../data/verses';
+import {
+  ESV_COPYRIGHT_NOTICE,
+  PRAISE_THEMES,
+  type BibleVersion,
+  type PraiseTheme,
+  type PraiseVerse,
+} from '../types';
 import { formatTime12h, getLocalDateKey, getWatchLabel } from '../utils/schedule';
 
 interface PraiseMomentSheetProps {
@@ -9,6 +15,8 @@ interface PraiseMomentSheetProps {
   slotIndex: number;
   slotTime: string;
   totalSlots: number;
+  bibleVersion: BibleVersion;
+  esvPassages: Record<string, string>;
   initialVerse?: PraiseVerse;
   isAlreadyCompleted: boolean;
   onClose: () => void;
@@ -28,6 +36,8 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
   slotIndex,
   slotTime,
   totalSlots,
+  bibleVersion,
+  esvPassages,
   initialVerse,
   isAlreadyCompleted,
   onClose,
@@ -42,8 +52,16 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
 
   const activeVerse =
     cycleOffset === 0 && initialVerse
-      ? initialVerse
-      : getVerseForSlot(dateKey, Math.max(0, slotIndex), totalSlots, cycleOffset);
+      ? getVerseInVersion(initialVerse, bibleVersion, esvPassages)
+      : getVerseForSlot(
+          dateKey,
+          Math.max(0, slotIndex),
+          totalSlots,
+          cycleOffset,
+          bibleVersion,
+          esvPassages,
+        );
+  const displayedVersion = activeVerse.version ?? 'WEB';
 
   useEffect(() => {
     if (isOpen) {
@@ -64,40 +82,47 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
   const hasText = content.trim().length > 0;
   const canSubmit = !isSaving && (hasText || slotIndex >= 0);
 
-  const handleSave = async (e: React.FormEvent) => {
+  const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!canSubmit) return;
     setIsSaving(true);
-    try {
-      if (hasText) {
-        await onSaveReflection({
-          slotIndex,
-          verseRef: activeVerse.reference,
-          verseText: activeVerse.text,
-          prompt: activeVerse.prompt,
-          content: content.trim(),
-          theme,
-        });
-      }
-      if (slotIndex >= 0) {
-        await onMarkPraisedOnly(slotIndex);
-      }
-      onClose();
-    } finally {
-      setIsSaving(false);
+    const trimmed = content.trim();
+    const activeSlot = slotIndex;
+    const verseSnapshot = activeVerse;
+    const selectedTheme = theme;
+
+    // Close immediately so the UI feels instant; Firestore syncs optimistically in the background.
+    onClose();
+
+    if (hasText) {
+      void onSaveReflection({
+        slotIndex: activeSlot,
+        verseRef: `${verseSnapshot.reference} (${displayedVersion})`,
+        verseText: verseSnapshot.text,
+        prompt: verseSnapshot.prompt,
+        content: trimmed,
+        theme: selectedTheme,
+      }).catch(() => {
+        // Store logs sync errors without trapping the user in the modal
+      });
+    }
+    if (activeSlot >= 0) {
+      void onMarkPraisedOnly(activeSlot).catch(() => {
+        // Store logs sync errors without trapping the user in the modal
+      });
     }
   };
 
-  const handleSilentPraise = async () => {
+  const handleSilentPraise = () => {
     if (isSaving) return;
     setIsSaving(true);
-    try {
-      if (slotIndex >= 0) {
-        await onMarkPraisedOnly(slotIndex);
-      }
-      onClose();
-    } finally {
-      setIsSaving(false);
+    const activeSlot = slotIndex;
+    onClose();
+
+    if (activeSlot >= 0) {
+      void onMarkPraisedOnly(activeSlot).catch(() => {
+        // Store logs sync errors without trapping the user in the modal
+      });
     }
   };
 
@@ -163,7 +188,7 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
             </p>
             <div className="flex items-center justify-between gap-4 pt-1">
               <span className="text-sm font-medium text-[#3D5A4C]">
-                {activeVerse.reference}
+                {activeVerse.reference} · {displayedVersion}
               </span>
               <button
                 type="button"
@@ -176,6 +201,11 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
                 Another verse
               </button>
             </div>
+            {displayedVersion === 'ESV' && (
+              <p className="text-[11px] leading-relaxed text-[#6E7972]">
+                {ESV_COPYRIGHT_NOTICE}
+              </p>
+            )}
           </div>
 
           <hr className="border-[#E9ECE6]" />

@@ -47,7 +47,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'uid', 'wakeTime', 'bedTime', 'dailyCount',
           'times', 'enabledSlots', 'notificationsEnabled',
-          'chimeEnabled', 'updatedAt'
+          'chimeEnabled', 'bibleVersion', 'updatedAt'
         ])
         && data.uid is string
         && data.uid == userId
@@ -69,6 +69,7 @@ service cloud.firestore {
         && data.enabledSlots[0] is bool
         && data.notificationsEnabled is bool
         && data.chimeEnabled is bool
+        && (!('bibleVersion' in data) || (data.bibleVersion is string && data.bibleVersion in ['WEB', 'KJV', 'ASV', 'BBE', 'ESV']))
         && data.updatedAt is timestamp
         && data.updatedAt == request.time;
     }
@@ -143,7 +144,8 @@ service cloud.firestore {
         && incoming().uid == existing().uid
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'wakeTime', 'bedTime', 'dailyCount', 'times',
-          'enabledSlots', 'notificationsEnabled', 'chimeEnabled', 'updatedAt'
+          'enabledSlots', 'notificationsEnabled', 'chimeEnabled',
+          'bibleVersion', 'updatedAt'
         ]);
       allow delete: if isValidId(userId) && isOwner(userId);
 

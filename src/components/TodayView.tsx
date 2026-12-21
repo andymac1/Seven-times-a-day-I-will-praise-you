@@ -1,8 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { BookOpen, Check, ChevronRight, RefreshCw, SlidersHorizontal, UserPlus } from 'lucide-react';
+import { BookOpen, Check, ChevronRight, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { getVerseForSlot } from '../data/verses';
-import type { JournalEntry, PraiseVerse, UserSettings } from '../types';
+import {
+  ESV_COPYRIGHT_NOTICE,
+  type JournalEntry,
+  type PraiseVerse,
+  type UserSettings,
+} from '../types';
 import {
   formatDateDisplay,
   formatMinutesUntil,
@@ -15,13 +20,12 @@ import {
 interface TodayViewProps {
   user: User | null;
   authError: string | null;
-  isSigningIn: boolean;
   isNewUserOnboarding: boolean;
   todayKey: string;
   settings: UserSettings;
+  esvPassages: Record<string, string>;
   completedToday: number[];
   entries: JournalEntry[];
-  onSignIn: () => Promise<void>;
   onDismissOnboarding: () => void;
   onOpenPraiseSheet: (slotIndex: number, verse: PraiseVerse) => void;
   onToggleSlotCompleted: (slotIndex: number) => Promise<void>;
@@ -31,13 +35,12 @@ interface TodayViewProps {
 export const TodayView: React.FC<TodayViewProps> = ({
   user,
   authError,
-  isSigningIn,
   isNewUserOnboarding,
   todayKey,
   settings,
+  esvPassages,
   completedToday,
   entries,
-  onSignIn,
   onDismissOnboarding,
   onOpenPraiseSheet,
   onToggleSlotCompleted,
@@ -74,7 +77,10 @@ export const TodayView: React.FC<TodayViewProps> = ({
     featuredSlotIndex,
     settings.times.length,
     verseOffset,
+    settings.bibleVersion,
+    esvPassages,
   );
+  const displayedFeaturedVersion = featuredVerse.version ?? 'WEB';
 
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
@@ -88,41 +94,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Multi-user Sign-Up Invite (when signed out) */}
-      {!user && (
-        <section className="rounded-2xl bg-white border border-[#E3E6E0] px-5 py-4 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-[#EFF2ED] flex items-center justify-center shrink-0">
-                <UserPlus className="w-5 h-5 text-[#3D5A4C]" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-[#1C2420]">
-                  Save your own customized daily schedule
-                </p>
-                <p className="text-xs text-[#5A655E] mt-0.5">
-                  Sign up or sign in to keep your personal praise times and private journal across devices.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              disabled={isSigningIn}
-              onClick={() => void onSignIn()}
-              className="min-h-[44px] px-4 py-2 rounded-xl bg-[#3D5A4C] text-white text-xs font-medium hover:bg-[#2F483C] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
-            >
-              {isSigningIn ? 'Signing in...' : 'Sign Up / Sign In'}
-            </button>
-          </div>
-          {authError && (
-            <p className="text-xs text-[#8E3B36] bg-[#FAF4F3] border border-[#E6CFCB] rounded-xl px-4 py-2.5">
-              {authError}
-            </p>
-          )}
-        </section>
-      )}
-
-      {user && authError && (
+      {authError && (
         <p className="text-xs text-[#8E3B36] bg-[#FAF4F3] border border-[#E6CFCB] rounded-xl px-4 py-2.5">
           {authError}
         </p>
@@ -221,7 +193,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-4">
                   <span className="text-xs font-medium text-[#5A655E]">
-                    {featuredVerse.reference} · {featuredVerse.theme}
+                    {featuredVerse.reference} · {featuredVerse.theme} · {displayedFeaturedVersion}
                   </span>
                   <button
                     type="button"
@@ -240,6 +212,12 @@ export const TodayView: React.FC<TodayViewProps> = ({
                 <p className="text-[15px] leading-relaxed text-[#5A655E]">
                   {featuredVerse.prompt}
                 </p>
+
+                {displayedFeaturedVersion === 'ESV' && (
+                  <p className="text-[11px] leading-relaxed text-[#6E7972]">
+                    {ESV_COPYRIGHT_NOTICE}
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
@@ -355,6 +333,9 @@ export const TodayView: React.FC<TodayViewProps> = ({
                 todayKey,
                 idx,
                 settings.times.length,
+                0,
+                settings.bibleVersion,
+                esvPassages,
               );
               const watchName = getWatchLabel(idx, settings.times.length, time);
               const slotMins = parseTimeToMinutes(time);

@@ -46,6 +46,11 @@
           "type": "boolean",
           "description": "Whether a soft acoustic chime plays with in-app reminders."
         },
+        "bibleVersion": {
+          "type": "string",
+          "description": "Preferred Bible translation for the Scripture Praise Library.",
+          "enum": ["WEB", "KJV", "ASV", "BBE", "ESV"]
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time",

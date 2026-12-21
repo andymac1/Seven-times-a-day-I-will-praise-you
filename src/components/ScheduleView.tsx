@@ -36,6 +36,7 @@ interface ScheduleWebPushControl {
 
 interface ScheduleViewProps {
   settings: UserSettings;
+  esvPassages: Record<string, string>;
   notificationPermission: NotificationSupportState;
   onUpdateSettings: (next: UserSettings) => Promise<void>;
   onRequestNotificationPermission: () => Promise<NotificationSupportState>;
@@ -44,6 +45,7 @@ interface ScheduleViewProps {
 
 export const ScheduleView: React.FC<ScheduleViewProps> = ({
   settings,
+  esvPassages,
   notificationPermission,
   onUpdateSettings,
   onRequestNotificationPermission,
@@ -78,10 +80,22 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   const icsContent = useMemo(() => {
     const dateKey = getLocalDateKey();
     return generatePraiseScheduleIcs(settings, (idx) => {
-      const v = getVerseForSlot(dateKey, idx, settings.times.length);
-      return { reference: v.reference, text: v.text, prompt: v.prompt };
+      const v = getVerseForSlot(
+        dateKey,
+        idx,
+        settings.times.length,
+        0,
+        settings.bibleVersion,
+        esvPassages,
+      );
+      const displayedVersion = v.version ?? 'WEB';
+      return {
+        reference: `${v.reference} (${displayedVersion})`,
+        text: v.text,
+        prompt: v.prompt,
+      };
     });
-  }, [settings]);
+  }, [esvPassages, settings]);
 
   const [icsBlobUrl, setIcsBlobUrl] = useState<string | null>(null);
 
@@ -165,6 +179,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       ...defaults,
       notificationsEnabled: settings.notificationsEnabled,
       chimeEnabled: settings.chimeEnabled,
+      bibleVersion: settings.bibleVersion,
     });
     setAutoSpace(true);
     showToast('Restored default schedule: 7 times a day from 7:00 AM to 10:00 PM.');

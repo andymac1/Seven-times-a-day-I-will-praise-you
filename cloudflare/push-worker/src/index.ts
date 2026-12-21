@@ -1,3 +1,8 @@
+import {
+  ESV_COPYRIGHT_NOTICE,
+  fetchEsvPassages,
+  isAllowedEsvPassageId,
+} from './esv';
 import { getVerseForPush, getWatchLabel } from './verses';
 import {
   isAllowedPushEndpoint,
@@ -13,6 +18,7 @@ interface Env {
   VAPID_PUBLIC_KEY: string;
   VAPID_PRIVATE_KEY: string;
   VAPID_SUBJECT: string;
+  ESV_API_KEY?: string;
 }
 
 interface SubscriptionRow {
@@ -152,6 +158,46 @@ export default {
         return jsonResponse({ error: 'VAPID public key is not configured.' }, 500, request, env);
       }
       return jsonResponse({ publicKey: env.VAPID_PUBLIC_KEY }, 200, request, env);
+    }
+
+    if (path === '/api/esv' && request.method === 'GET') {
+      if (!env.ESV_API_KEY || !env.ESV_API_KEY.trim()) {
+        return jsonResponse(
+          { error: 'ESV_API_KEY is not configured on the Cloudflare Worker.' },
+          503,
+          request,
+          env,
+        );
+      }
+
+      const requestedId = url.searchParams.get('id')?.trim() ?? '';
+      if (requestedId && !isAllowedEsvPassageId(requestedId)) {
+        return jsonResponse({ error: 'Unsupported passage id.' }, 400, request, env);
+      }
+
+      const result = await fetchEsvPassages(env.ESV_API_KEY);
+      if (!result.ok) {
+        return jsonResponse({ error: result.error }, result.status, request, env);
+      }
+
+      const passages = requestedId
+        ? { [requestedId]: result.passages[requestedId] ?? '' }
+        : result.passages;
+
+      return new Response(
+        JSON.stringify({
+          passages,
+          copyright: ESV_COPYRIGHT_NOTICE,
+        }),
+        {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json',
+            'Cache-Control': 'private, max-age=3600',
+            ...getCorsHeaders(request, env),
+          },
+        },
+      );
     }
 
     if (path === '/api/subscribe' && request.method === 'POST') {

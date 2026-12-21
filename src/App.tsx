@@ -7,8 +7,10 @@ import { PraiseMomentSheet } from './components/PraiseMomentSheet';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { ScheduleView } from './components/ScheduleView';
 import { SettingsView } from './components/SettingsView';
+import { SplashPage } from './components/SplashPage';
 import { TodayView } from './components/TodayView';
 import { getVerseForSlot } from './data/verses';
+import { useEsvPassages } from './hooks/useEsvPassages';
 import { useGentleNotifications } from './hooks/useGentleNotifications';
 import { useSanctuaryStore } from './hooks/useSanctuaryStore';
 import { useWebPush } from './hooks/useWebPush';
@@ -68,8 +70,14 @@ function SanctuaryApp() {
     [],
   );
 
-  const { permission, requestPermission } =
-    useGentleNotifications(settings, handleReminderTrigger);
+  const esv = useEsvPassages(settings.bibleVersion);
+
+  const { permission, requestPermission } = useGentleNotifications(
+    settings,
+    handleReminderTrigger,
+    Boolean(user),
+    esv.passages,
+  );
 
   const webPush = useWebPush(settings);
 
@@ -92,6 +100,19 @@ function SanctuaryApp() {
           Seven times a day I will praise you
         </p>
       </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <>
+        <SplashPage
+          isSigningIn={isSigningIn}
+          authError={authError}
+          onSignIn={signInWithGoogle}
+        />
+        <OfflineIndicator />
+      </>
     );
   }
 
@@ -136,45 +157,30 @@ function SanctuaryApp() {
           {/* Zone 3: Single Primary Action */}
           <div className="flex items-center gap-2 shrink-0">
             <div className="lg:hidden">
-              {user ? (
-                <PWAInstallButton variant="compact" />
-              ) : (
-                <button
-                  type="button"
-                  disabled={isSigningIn}
-                  onClick={() => void signInWithGoogle()}
-                  className="inline-flex items-center justify-center min-h-[40px] px-3.5 py-1.5 rounded-xl bg-[#3D5A4C] text-white text-xs font-medium hover:bg-[#2F483C] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
-                >
-                  {isSigningIn ? 'Signing in...' : 'Sign In'}
-                </button>
-              )}
+              <PWAInstallButton variant="compact" />
             </div>
 
-            {user ? (
-              <button
-                type="button"
-                onClick={() => {
-                  const active = getNextUpcomingSlot(settings, completedToday);
-                  const idx = active ? active.index : 0;
-                  handleOpenPraiseSheet(
+            <button
+              type="button"
+              onClick={() => {
+                const active = getNextUpcomingSlot(settings, completedToday);
+                const idx = active ? active.index : 0;
+                handleOpenPraiseSheet(
+                  idx,
+                  getVerseForSlot(
+                    todayKey,
                     idx,
-                    getVerseForSlot(todayKey, idx, settings.times.length),
-                  );
-                }}
-                className="hidden lg:inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-xl bg-[#3D5A4C] text-white text-xs font-medium hover:bg-[#2F483C] transition-colors whitespace-nowrap shrink-0"
-              >
-                Pause &amp; Praise
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={isSigningIn}
-                onClick={() => void signInWithGoogle()}
-                className="hidden lg:inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-xl bg-[#3D5A4C] text-white text-xs font-medium hover:bg-[#2F483C] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
-              >
-                {isSigningIn ? 'Signing in...' : 'Sign Up / Sign In'}
-              </button>
-            )}
+                    settings.times.length,
+                    0,
+                    settings.bibleVersion,
+                    esv.passages,
+                  ),
+                );
+              }}
+              className="hidden lg:inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-xl bg-[#3D5A4C] text-white text-xs font-medium hover:bg-[#2F483C] transition-colors whitespace-nowrap shrink-0"
+            >
+              Pause &amp; Praise
+            </button>
           </div>
         </div>
       </header>
@@ -185,13 +191,12 @@ function SanctuaryApp() {
           <TodayView
             user={user}
             authError={authError}
-            isSigningIn={isSigningIn}
             isNewUserOnboarding={isNewUserOnboarding}
             todayKey={todayKey}
             settings={settings}
+            esvPassages={esv.passages}
             completedToday={completedToday}
             entries={entries}
-            onSignIn={signInWithGoogle}
             onDismissOnboarding={dismissOnboarding}
             onOpenPraiseSheet={(idx, verse) => handleOpenPraiseSheet(idx, verse)}
             onToggleSlotCompleted={(idx) => toggleSlotCompleted(idx)}
@@ -205,7 +210,14 @@ function SanctuaryApp() {
             onOpenNewReflection={() =>
               handleOpenPraiseSheet(
                 -1,
-                getVerseForSlot(todayKey, 0, settings.times.length),
+                getVerseForSlot(
+                  todayKey,
+                  0,
+                  settings.times.length,
+                  0,
+                  settings.bibleVersion,
+                  esv.passages,
+                ),
               )
             }
             onUpdateEntry={updateJournalEntry}
@@ -216,6 +228,7 @@ function SanctuaryApp() {
         {activeTab === 'schedule' && (
           <ScheduleView
             settings={settings}
+            esvPassages={esv.passages}
             notificationPermission={permission}
             onUpdateSettings={updateSettings}
             onRequestNotificationPermission={requestPermission}
@@ -229,8 +242,13 @@ function SanctuaryApp() {
             isSigningIn={isSigningIn}
             authError={authError}
             settings={settings}
+            esv={esv}
+            onUpdateSettings={updateSettings}
             onSignIn={signInWithGoogle}
-            onSignOut={signOutUser}
+            onSignOut={async () => {
+              await signOutUser();
+              setActiveTab('today');
+            }}
             onReflectOnVerse={(verse) => handleOpenPraiseSheet(-1, verse)}
             onOpenSchedule={() => setActiveTab('schedule')}
           />
@@ -287,6 +305,8 @@ function SanctuaryApp() {
         slotIndex={sheetState.slotIndex}
         slotTime={activeSlotTime}
         totalSlots={settings.times.length}
+        bibleVersion={settings.bibleVersion}
+        esvPassages={esv.passages}
         initialVerse={sheetState.verse}
         isAlreadyCompleted={
           sheetState.slotIndex >= 0 &&

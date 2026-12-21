@@ -1,9 +1,17 @@
 import React, { useState } from 'react';
 import { ArrowRightLeft, BookMarked, LogOut, Smartphone, User as UserIcon } from 'lucide-react';
 import type { User } from 'firebase/auth';
-import { PRAISE_VERSES } from '../data/verses';
-import type { PraiseTheme, PraiseVerse, UserSettings } from '../types';
-import { PRAISE_THEMES } from '../types';
+import { getPraiseVerses } from '../data/verses';
+import type { EsvPassagesState } from '../hooks/useEsvPassages';
+import {
+  BIBLE_VERSIONS,
+  ESV_COPYRIGHT_NOTICE,
+  PRAISE_THEMES,
+  type BibleVersion,
+  type PraiseTheme,
+  type PraiseVerse,
+  type UserSettings,
+} from '../types';
 import { formatTime12h } from '../utils/schedule';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -12,6 +20,8 @@ interface SettingsViewProps {
   isSigningIn: boolean;
   authError: string | null;
   settings: UserSettings;
+  esv: EsvPassagesState;
+  onUpdateSettings: (next: UserSettings) => Promise<void>;
   onSignIn: () => Promise<void>;
   onSignOut: () => Promise<void>;
   onReflectOnVerse: (verse: PraiseVerse) => void;
@@ -23,6 +33,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   isSigningIn,
   authError,
   settings,
+  esv,
+  onUpdateSettings,
   onSignIn,
   onSignOut,
   onReflectOnVerse,
@@ -30,9 +42,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 }) => {
   const [libraryFilter, setLibraryFilter] = useState<'All' | PraiseTheme>('All');
 
-  const verses = PRAISE_VERSES.filter((v) =>
+  const activeVersion: BibleVersion = settings.bibleVersion ?? 'WEB';
+  const activeVersionInfo =
+    BIBLE_VERSIONS.find((v) => v.id === activeVersion) ?? BIBLE_VERSIONS[0];
+
+  const isEsvLive = activeVersion === 'ESV' && esv.status === 'ready';
+
+  const verses = getPraiseVerses(activeVersion, esv.passages).filter((v) =>
     libraryFilter === 'All' ? true : v.theme === libraryFilter,
   );
+
+  const handleSelectBibleVersion = (nextVersion: BibleVersion) => {
+    if (nextVersion === activeVersion) return;
+    void onUpdateSettings({
+      ...settings,
+      bibleVersion: nextVersion,
+    });
+  };
 
   const initials = (user?.displayName || user?.email || 'U')
     .trim()
@@ -156,18 +182,75 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {/* Scripture Praise Library */}
       <section className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <BookMarked className="w-5 h-5 text-[#3D5A4C]" />
-            <div>
-              <h2 className="font-scripture text-2xl font-semibold text-[#1C2420]">
-                Scripture Praise Library
-              </h2>
-              <p className="text-xs text-[#5A655E]">
-                Select any verse to pause and write a gratitude reflection.
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5">
+              <BookMarked className="w-5 h-5 text-[#3D5A4C] shrink-0" />
+              <div>
+                <h2 className="font-scripture text-2xl font-semibold text-[#1C2420]">
+                  Scripture Praise Library
+                </h2>
+                <p className="text-xs text-[#5A655E]">
+                  Select any verse to pause and write a gratitude reflection.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:items-end gap-1.5">
+              <div
+                className="inline-flex items-center rounded-xl bg-white border border-[#E3E6E0] p-1 gap-0.5 self-start sm:self-auto"
+                role="group"
+                aria-label="Bible translation"
+              >
+                {BIBLE_VERSIONS.map((version) => {
+                  const isSelected = activeVersion === version.id;
+                  return (
+                    <button
+                      key={version.id}
+                      type="button"
+                      onClick={() => handleSelectBibleVersion(version.id)}
+                      aria-pressed={isSelected}
+                      title={version.fullName}
+                      className={`min-h-[38px] min-w-[48px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                        isSelected
+                          ? 'bg-[#3D5A4C] text-white'
+                          : 'text-[#5A655E] hover:text-[#1C2420] hover:bg-[#F3F5F2]'
+                      }`}
+                    >
+                      {version.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-[#5A655E]">
+                {activeVersionInfo.fullName} · {activeVersionInfo.description}
               </p>
             </div>
           </div>
+
+          {activeVersion === 'ESV' && esv.status === 'loading' && (
+            <p className="text-xs text-[#5A655E] bg-[#F3F5F2] border border-[#E3E6E0] rounded-xl px-4 py-2.5">
+              Loading live ESV® passages from api.esv.org...
+            </p>
+          )}
+
+          {activeVersion === 'ESV' &&
+            (esv.status === 'unconfigured' || esv.status === 'error') && (
+              <div className="rounded-xl bg-[#FAF6F0] border border-[#E6DAC7] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-xs text-[#5C492B] leading-relaxed">
+                  {esv.error ??
+                    'Live ESV® passages are not connected yet.'}{' '}
+                  Showing WEB text until ESV® connects.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void esv.retry()}
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-white border border-[#DECFAF] text-xs font-medium text-[#5C492B] hover:bg-[#F5EFE4] transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
 
           <div
             className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0"
@@ -201,7 +284,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             >
               <div className="space-y-2.5">
                 <p className="text-xs text-[#5A655E]">
-                  {verse.reference} · {verse.theme}
+                  {verse.reference} · {verse.theme} · {verse.version ?? 'WEB'}
                 </p>
                 <p className="font-scripture text-xl leading-snug text-[#1C2420]">
                   &ldquo;{verse.text}&rdquo;
@@ -213,6 +296,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </button>
           ))}
         </div>
+
+        {isEsvLive && (
+          <p className="text-[11px] leading-relaxed text-[#5A655E] pt-1">
+            {ESV_COPYRIGHT_NOTICE}
+          </p>
+        )}
       </section>
     </div>
   );

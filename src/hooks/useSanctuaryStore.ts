@@ -20,7 +20,14 @@ import {
   where,
 } from 'firebase/firestore';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../firebase';
-import { PRAISE_THEMES, type JournalEntry, type PraiseTheme, type UserSettings } from '../types';
+import {
+  BIBLE_VERSIONS,
+  PRAISE_THEMES,
+  type BibleVersion,
+  type JournalEntry,
+  type PraiseTheme,
+  type UserSettings,
+} from '../types';
 import { createDefaultSettings, getLocalDateKey } from '../utils/schedule';
 
 const GUEST_SETTINGS_KEY = 'seven_times_guest_settings_v1';
@@ -70,6 +77,7 @@ function readStoredSettings(key: string): UserSettings {
       enabledSlots,
       notificationsEnabled: Boolean(parsed.notificationsEnabled),
       chimeEnabled: parsed.chimeEnabled ?? true,
+      bibleVersion: sanitizeBibleVersion(parsed.bibleVersion),
     };
   } catch {
     return createDefaultSettings();
@@ -112,6 +120,15 @@ function sanitizeTheme(theme: string): PraiseTheme {
   return PRAISE_THEMES.includes(theme as PraiseTheme)
     ? (theme as PraiseTheme)
     : 'Gratitude';
+}
+
+const VALID_BIBLE_VERSIONS = BIBLE_VERSIONS.map((v) => v.id);
+
+function sanitizeBibleVersion(raw: unknown): BibleVersion {
+  if (typeof raw === 'string' && VALID_BIBLE_VERSIONS.includes(raw as BibleVersion)) {
+    return raw as BibleVersion;
+  }
+  return 'WEB';
 }
 
 function sanitizeId(raw: string): string {
@@ -241,6 +258,7 @@ export function useSanctuaryStore() {
             enabledSlots: guestSettings.enabledSlots.slice(0, 12),
             notificationsEnabled: guestSettings.notificationsEnabled,
             chimeEnabled: guestSettings.chimeEnabled,
+            bibleVersion: sanitizeBibleVersion(guestSettings.bibleVersion),
             updatedAt: serverTimestamp(),
           });
 
@@ -311,6 +329,7 @@ export function useSanctuaryStore() {
             : Array(dailyCount).fill(true),
           notificationsEnabled: Boolean(data.notificationsEnabled),
           chimeEnabled: data.chimeEnabled ?? true,
+          bibleVersion: sanitizeBibleVersion(data.bibleVersion),
         });
       },
       (err) => handleFirestoreError(err, OperationType.GET, `users/${uid}`),
@@ -384,6 +403,7 @@ export function useSanctuaryStore() {
         dailyCount: clampedCount,
         times: next.times.slice(0, clampedCount),
         enabledSlots: next.enabledSlots.slice(0, clampedCount),
+        bibleVersion: sanitizeBibleVersion(next.bibleVersion),
       };
       setSettings(normalized);
 
@@ -403,6 +423,7 @@ export function useSanctuaryStore() {
             enabledSlots: normalized.enabledSlots,
             notificationsEnabled: normalized.notificationsEnabled,
             chimeEnabled: normalized.chimeEnabled,
+            bibleVersion: normalized.bibleVersion,
             updatedAt: serverTimestamp(),
           });
         } else {
@@ -415,6 +436,7 @@ export function useSanctuaryStore() {
             enabledSlots: normalized.enabledSlots,
             notificationsEnabled: normalized.notificationsEnabled,
             chimeEnabled: normalized.chimeEnabled,
+            bibleVersion: normalized.bibleVersion,
             updatedAt: serverTimestamp(),
           });
         }
@@ -450,21 +472,12 @@ export function useSanctuaryStore() {
 
       const path = `users/${uid}/praiseLogs/${todayKey}`;
       try {
-        const ref = doc(db, path);
-        const snap = await getDoc(ref);
-        if (snap.exists()) {
-          await updateDoc(ref, {
-            completedSlots: nextSlots,
-            updatedAt: serverTimestamp(),
-          });
-        } else {
-          await setDoc(ref, {
-            uid,
-            dateKey: todayKey,
-            completedSlots: nextSlots,
-            updatedAt: serverTimestamp(),
-          });
-        }
+        await setDoc(doc(db, path), {
+          uid,
+          dateKey: todayKey,
+          completedSlots: nextSlots,
+          updatedAt: serverTimestamp(),
+        });
       } catch (err) {
         handleFirestoreError(err, OperationType.WRITE, path);
       }
@@ -503,9 +516,11 @@ export function useSanctuaryStore() {
         updatedAtMs: nowMs,
       };
 
+      // Show immediately while Firestore persists in the background
+      setEntries((prev) => [newEntry, ...prev.filter((e) => e.id !== entryId)]);
+
       const uid = user?.uid;
       if (!uid) {
-        setEntries((prev) => [newEntry, ...prev]);
         return;
       }
 

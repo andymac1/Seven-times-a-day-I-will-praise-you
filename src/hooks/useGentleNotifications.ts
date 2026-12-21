@@ -47,6 +47,8 @@ async function dispatchSystemNotification(title: string, body: string, tag: stri
 export function useGentleNotifications(
   settings: UserSettings,
   onTriggerMoment: (slotIndex: number, verse: PraiseVerse) => void,
+  enabled = true,
+  esvPassages?: Record<string, string>,
 ) {
   const [permission, setPermission] = useState<NotificationSupportState>(() =>
     getPermissionState(),
@@ -73,7 +75,15 @@ export function useGentleNotifications(
   const sendTestNotification = useCallback(
     async (slotIndex = 0) => {
       const dateKey = getLocalDateKey();
-      const verse = getVerseForSlot(dateKey, slotIndex, settings.times.length);
+      const verse = getVerseForSlot(
+        dateKey,
+        slotIndex,
+        settings.times.length,
+        0,
+        settings.bibleVersion,
+        esvPassages,
+      );
+      const displayedVersion = verse.version ?? 'WEB';
       const watch = getWatchLabel(slotIndex, settings.times.length, settings.times[slotIndex] ?? '07:00');
 
       if (settings.chimeEnabled) {
@@ -83,16 +93,18 @@ export function useGentleNotifications(
       if (permission === 'granted') {
         await dispatchSystemNotification(
           `Pause to Praise · ${watch}`,
-          `"${verse.text}" (${verse.reference}) — ${verse.prompt}`,
+          `"${verse.text}" (${verse.reference} · ${displayedVersion}) — ${verse.prompt}`,
           `praise-test-${Date.now()}`,
         );
       }
     },
-    [permission, settings.chimeEnabled, settings.times],
+    [esvPassages, permission, settings.bibleVersion, settings.chimeEnabled, settings.times],
   );
 
   // Check every 20s if a scheduled praise moment has arrived while the app is active
   useEffect(() => {
+    if (!enabled) return;
+
     const checkSchedule = () => {
       const now = new Date();
       const dateKey = getLocalDateKey(now);
@@ -110,8 +122,8 @@ export function useGentleNotifications(
       }
 
       settings.times.forEach((time, idx) => {
-        const enabled = settings.enabledSlots[idx] ?? true;
-        if (!enabled) return;
+        const enabledSlot = settings.enabledSlots[idx] ?? true;
+        if (!enabledSlot) return;
         if (time === nowHHMM && !fired.includes(idx)) {
           fired.push(idx);
           try {
@@ -119,7 +131,15 @@ export function useGentleNotifications(
           } catch {
             // Ignore
           }
-          const verse = getVerseForSlot(dateKey, idx, settings.times.length);
+          const verse = getVerseForSlot(
+            dateKey,
+            idx,
+            settings.times.length,
+            0,
+            settings.bibleVersion,
+            esvPassages,
+          );
+          const displayedVersion = verse.version ?? 'WEB';
           const watch = getWatchLabel(idx, settings.times.length, time);
 
           if (settings.chimeEnabled) {
@@ -128,7 +148,7 @@ export function useGentleNotifications(
           if (settings.notificationsEnabled && permission === 'granted') {
             void dispatchSystemNotification(
               `Pause to Praise · ${watch}`,
-              `"${verse.text}" (${verse.reference}) — ${verse.prompt}`,
+              `"${verse.text}" (${verse.reference} · ${displayedVersion}) — ${verse.prompt}`,
               `praise-${dateKey}-${idx}`,
             );
           }
@@ -139,7 +159,7 @@ export function useGentleNotifications(
 
     const interval = window.setInterval(checkSchedule, 20_000);
     return () => window.clearInterval(interval);
-  }, [onTriggerMoment, permission, settings]);
+  }, [enabled, esvPassages, onTriggerMoment, permission, settings]);
 
   return {
     permission,
