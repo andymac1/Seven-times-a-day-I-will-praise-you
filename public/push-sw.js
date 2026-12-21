@@ -20,6 +20,7 @@ self.addEventListener('push', (event) => {
         }
         if (typeof parsed.tag === 'string' && parsed.tag.trim()) {
           payload.tag = parsed.tag.slice(0, 80);
+          
         }
         if (typeof parsed.url === 'string' && parsed.url.startsWith('/') && !parsed.url.startsWith('//')) {
           payload.url = parsed.url;
