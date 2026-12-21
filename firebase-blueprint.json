@@ -1,0 +1,208 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User's customized daily praise schedule and gentle notification preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "wakeTime": {
+          "type": "string",
+          "description": "Wake up time in 24h HH:mm format.",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "bedTime": {
+          "type": "string",
+          "description": "Bedtime in 24h HH:mm format.",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "dailyCount": {
+          "type": "integer",
+          "description": "Number of daily praise reminders (1 to 12, defaults to 7)."
+        },
+        "times": {
+          "type": "array",
+          "description": "Scheduled HH:mm reminder times for the day (max 12)."
+        },
+        "enabledSlots": {
+          "type": "array",
+          "description": "Boolean active state for each scheduled time slot (max 12)."
+        },
+        "notificationsEnabled": {
+          "type": "boolean",
+          "description": "Whether browser/PWA notifications are enabled."
+        },
+        "chimeEnabled": {
+          "type": "boolean",
+          "description": "Whether a soft acoustic chime plays with in-app reminders."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "uid",
+        "wakeTime",
+        "bedTime",
+        "dailyCount",
+        "times",
+        "enabledSlots",
+        "notificationsEnabled",
+        "chimeEnabled",
+        "updatedAt"
+      ]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "A user's recorded praise and gratitude journal reflection.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the author.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "entryId": {
+          "type": "string",
+          "description": "Document ID matching the path entryId.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Local calendar date in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "slotIndex": {
+          "type": "integer",
+          "description": "Index of the daily praise slot (0-11), or -1 for freeform entry."
+        },
+        "verseRef": {
+          "type": "string",
+          "description": "Scripture reference inspiring the entry.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "verseText": {
+          "type": "string",
+          "description": "Scripture passage text.",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "prompt": {
+          "type": "string",
+          "description": "Gratitude prompt displayed with the verse.",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "content": {
+          "type": "string",
+          "description": "User's written praise and gratitude reflection.",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "theme": {
+          "type": "string",
+          "description": "Reflection theme category.",
+          "enum": ["Gratitude", "Provision", "Creation", "Peace", "Strength", "Mercy"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last modification."
+        }
+      },
+      "required": [
+        "uid",
+        "entryId",
+        "dateKey",
+        "slotIndex",
+        "verseRef",
+        "verseText",
+        "prompt",
+        "content",
+        "theme",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyPraiseLog": {
+      "title": "DailyPraiseLog",
+      "description": "Tracks completed daily praise slots for a given calendar day.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Local calendar date in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "completedSlots": {
+          "type": "array",
+          "description": "Array of completed slot indices (0-11, max 12 items)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "uid",
+        "dateKey",
+        "completedSlots",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserSettings"
+      },
+      "description": "Owner-scoped praise schedule and notification preferences."
+    },
+    "/users/{userId}/journalEntries/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/JournalEntry"
+      },
+      "description": "Owner-scoped praise and gratitude journal reflections."
+    },
+    "/users/{userId}/praiseLogs/{dateKey}": {
+      "schema": {
+        "$ref": "#/entities/DailyPraiseLog"
+      },
+      "description": "Owner-scoped daily completed praise slot logs."
+    }
+  }
+}

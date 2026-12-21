@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#3D5A4C" />
+  <circle cx="256" cy="284" r="64" stroke="#F4F1EA" stroke-width="18" />
+  <path d="M128 348H384" stroke="#F4F1EA" stroke-width="18" stroke-linecap="round" />
+  <!-- Seven gentle rays representing seven daily moments of praise -->
+  <path d="M256 120V176" stroke="#D9C7A3" stroke-width="16" stroke-linecap="round" />
+  <path d="M196 135L215 186" stroke="#D9C7A3" stroke-width="16" stroke-linecap="round" />
+  <path d="M316 135L297 186" stroke="#D9C7A3" stroke-width="16" stroke-linecap="round" />
+  <path d="M146 177L183 216" stroke="#D9C7A3" stroke-width="16" stroke-linecap="round" />
+  <path d="M366 177L329 216" stroke="#D9C7A3" stroke-width="16" stroke-linecap="round" />
+  <path d="M114 236L164 256" stroke="#D9C7A3" stroke-width="16" stroke-linecap="round" />
+  <path d="M398 236L348 256" stroke="#D9C7A3" stroke-width="16" stroke-linecap="round" />
+</svg>

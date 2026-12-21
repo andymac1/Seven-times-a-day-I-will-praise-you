@@ -1,0 +1,13 @@
+{
+  "name": "seven-times-push-worker",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "keys:generate": "node scripts/generate-vapid.mjs",
+    "db:create": "npx wrangler d1 create seven-times-push",
+    "db:init": "npx wrangler d1 execute seven-times-push --remote --file=./schema.sql",
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy"
+  }
+}

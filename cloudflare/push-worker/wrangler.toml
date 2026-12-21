@@ -1,0 +1,19 @@
+name = "seven-times-push-worker"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[triggers]
+# Runs once per minute in UTC to deliver scheduled praise alerts in each user's timezone
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "seven-times-push"
+# Replace with the ID returned by: npx wrangler d1 create seven-times-push
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+[vars]
+# Replace with your Cloudflare Pages URL (comma-separated if you have multiple domains)
+ALLOWED_ORIGINS = "https://your-project.pages.dev"
+# Contact URI required by Web Push (mailto: or https://)
+VAPID_SUBJECT = "mailto:you@example.com"

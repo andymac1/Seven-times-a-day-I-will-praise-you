@@ -1,0 +1,6 @@
+{
+  "name": "Seven times a day I will praise you",
+  "description": "A serene daily rhythm of Scripture, gentle praise notifications, and gratitude journaling inspired by Psalm 119:164.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

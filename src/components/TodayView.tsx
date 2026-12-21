@@ -1,0 +1,450 @@
+import React, { useEffect, useState } from 'react';
+import type { User } from 'firebase/auth';
+import { BookOpen, Check, ChevronRight, RefreshCw, SlidersHorizontal, UserPlus } from 'lucide-react';
+import { getVerseForSlot } from '../data/verses';
+import type { JournalEntry, PraiseVerse, UserSettings } from '../types';
+import {
+  formatDateDisplay,
+  formatMinutesUntil,
+  formatTime12h,
+  getNextUpcomingSlot,
+  getWatchLabel,
+  parseTimeToMinutes,
+} from '../utils/schedule';
+
+interface TodayViewProps {
+  user: User | null;
+  authError: string | null;
+  isSigningIn: boolean;
+  isNewUserOnboarding: boolean;
+  todayKey: string;
+  settings: UserSettings;
+  completedToday: number[];
+  entries: JournalEntry[];
+  onSignIn: () => Promise<void>;
+  onDismissOnboarding: () => void;
+  onOpenPraiseSheet: (slotIndex: number, verse: PraiseVerse) => void;
+  onToggleSlotCompleted: (slotIndex: number) => Promise<void>;
+  onNavigateTab: (tab: 'journal' | 'schedule') => void;
+}
+
+export const TodayView: React.FC<TodayViewProps> = ({
+  user,
+  authError,
+  isSigningIn,
+  isNewUserOnboarding,
+  todayKey,
+  settings,
+  completedToday,
+  entries,
+  onSignIn,
+  onDismissOnboarding,
+  onOpenPraiseSheet,
+  onToggleSlotCompleted,
+  onNavigateTab,
+}) => {
+  const [now, setNow] = useState(() => new Date());
+  const [verseOffset, setVerseOffset] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const enabledIndices = settings.times
+    .map((_, i) => i)
+    .filter((i) => settings.enabledSlots[i] ?? true);
+
+  const totalEnabled = enabledIndices.length;
+  const completedCount = enabledIndices.filter((i) =>
+    completedToday.includes(i),
+  ).length;
+  const progressRatio = totalEnabled > 0 ? completedCount / totalEnabled : 0;
+
+  const nextSlot = getNextUpcomingSlot(settings, completedToday, now);
+  const featuredSlotIndex = nextSlot ? nextSlot.index : 0;
+  const featuredTime = settings.times[featuredSlotIndex] ?? settings.wakeTime;
+  const featuredWatch = getWatchLabel(
+    featuredSlotIndex,
+    settings.times.length,
+    featuredTime,
+  );
+  const featuredVerse = getVerseForSlot(
+    todayKey,
+    featuredSlotIndex,
+    settings.times.length,
+    verseOffset,
+  );
+
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+  const todayJournalCount = entries.filter((e) => e.dateKey === todayKey).length;
+  const firstName = user?.displayName?.split(' ')[0] ?? null;
+
+  // SVG progress circle math
+  const radius = 20;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference * (1 - progressRatio);
+
+  return (
+    <div className="space-y-6">
+      {/* Multi-user Sign-Up Invite (when signed out) */}
+      {!user && (
+        <section className="rounded-2xl bg-white border border-[#E3E6E0] px-5 py-4 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[#EFF2ED] flex items-center justify-center shrink-0">
+                <UserPlus className="w-5 h-5 text-[#3D5A4C]" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-[#1C2420]">
+                  Save your own customized daily schedule
+                </p>
+                <p className="text-xs text-[#5A655E] mt-0.5">
+                  Sign up or sign in to keep your personal praise times and private journal across devices.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={isSigningIn}
+              onClick={() => void onSignIn()}
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-[#3D5A4C] text-white text-xs font-medium hover:bg-[#2F483C] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
+            >
+              {isSigningIn ? 'Signing in...' : 'Sign Up / Sign In'}
+            </button>
+          </div>
+          {authError && (
+            <p className="text-xs text-[#8E3B36] bg-[#FAF4F3] border border-[#E6CFCB] rounded-xl px-4 py-2.5">
+              {authError}
+            </p>
+          )}
+        </section>
+      )}
+
+      {user && authError && (
+        <p className="text-xs text-[#8E3B36] bg-[#FAF4F3] border border-[#E6CFCB] rounded-xl px-4 py-2.5">
+          {authError}
+        </p>
+      )}
+
+      {/* Brand-New User Schedule Onboarding Prompt */}
+      {user && isNewUserOnboarding && (
+        <section className="rounded-2xl bg-[#EFF2ED] border border-[#DCE0D8] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shrink-0">
+              <SlidersHorizontal className="w-4 h-4 text-[#3D5A4C]" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-[#1C2420]">
+                Welcome{firstName ? `, ${firstName}` : ''}. Your default 7-times-a-day schedule is ready.
+              </p>
+              <p className="text-xs text-[#5A655E] mt-0.5 tabular-nums">
+                Currently spaced from {formatTime12h(settings.wakeTime)} to{' '}
+                {formatTime12h(settings.bedTime)}. You can tailor it to your day anytime.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                onDismissOnboarding();
+                onNavigateTab('schedule');
+              }}
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-[#3D5A4C] text-white text-xs font-medium hover:bg-[#2F483C] transition-colors whitespace-nowrap"
+            >
+              Customize Schedule
+            </button>
+            <button
+              type="button"
+              onClick={onDismissOnboarding}
+              className="min-h-[40px] px-3 py-2 rounded-xl text-xs font-medium text-[#5A655E] hover:text-[#1C2420] hover:bg-white/70 transition-colors whitespace-nowrap"
+            >
+              Keep Default
+            </button>
+          </div>
+        </section>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        {/* Left / Primary Column: Focal Sanctuary Verse & Daily Metrics */}
+        <div className="lg:col-span-7 space-y-6">
+          {/* Hero / Focal Praise Card */}
+          <section className="rounded-3xl bg-white border border-[#E3E6E0] overflow-hidden">
+            <div className="relative h-44 sm:h-52 bg-[#3D5A4C]">
+              <img
+                src="/src/assets/images/sanctuary_morning_light_1797254979880.jpg"
+                alt="Morning olive branch shadows on pale limestone"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#1C2420]/80 via-[#1C2420]/30 to-transparent" />
+
+              <div className="absolute bottom-4 left-6 right-6 text-white">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-white/90 mb-1">
+                  {firstName && (
+                    <>
+                      <span>{firstName}&apos;s Sanctuary</span>
+                      <span aria-hidden="true">·</span>
+                    </>
+                  )}
+                  <span>{formatDateDisplay(todayKey)}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{featuredWatch}</span>
+                  {nextSlot && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular-nums">
+                        {nextSlot.isPastAllToday
+                          ? `Tomorrow at ${formatTime12h(nextSlot.time)}`
+                          : `${formatTime12h(nextSlot.time)} (${formatMinutesUntil(
+                              nextSlot.minutesUntil,
+                            )})`}
+                      </span>
+                    </>
+                  )}
+                </div>
+                <h1
+                  className="font-scripture text-2xl sm:text-3xl font-semibold tracking-tight text-white"
+                  style={{ textWrap: 'balance' }}
+                >
+                  Seven times a day I will praise you
+                </h1>
+              </div>
+            </div>
+
+            <div className="p-6 sm:p-8 space-y-6">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-xs font-medium text-[#5A655E]">
+                    {featuredVerse.reference} · {featuredVerse.theme}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setVerseOffset((v) => v + 1)}
+                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-medium text-[#5A655E] hover:text-[#1C2420] hover:bg-[#EFF2ED] transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    Another verse
+                  </button>
+                </div>
+
+                <blockquote className="font-scripture text-[26px] sm:text-[30px] leading-[1.3] text-[#1C2420]">
+                  &ldquo;{featuredVerse.text}&rdquo;
+                </blockquote>
+
+                <p className="text-[15px] leading-relaxed text-[#5A655E]">
+                  {featuredVerse.prompt}
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenPraiseSheet(featuredSlotIndex, featuredVerse)
+                  }
+                  className="min-h-[48px] px-6 py-3 rounded-xl bg-[#3D5A4C] text-white text-sm font-medium hover:bg-[#2F483C] active:scale-[0.99] transition-all whitespace-nowrap shrink-0"
+                >
+                  Pause &amp; Praise Now
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* 2-Column Daily Rhythm & Journal Summary */}
+          <section className="grid grid-cols-2 gap-4">
+            <div className="rounded-2xl bg-white border border-[#E3E6E0] p-5 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs text-[#5A655E] mb-1">Today&apos;s Rhythm</p>
+                <p className="text-2xl font-semibold tabular-nums text-[#1C2420]">
+                  {completedCount}{' '}
+                  <span className="text-base font-normal text-[#5A655E]">
+                    / {totalEnabled}
+                  </span>
+                </p>
+                <p className="text-xs text-[#5A655E] mt-0.5">
+                  {completedCount === totalEnabled && totalEnabled > 0
+                    ? 'All watches honored'
+                    : 'moments praised'}
+                </p>
+              </div>
+              <svg
+                className="w-12 h-12 shrink-0 -rotate-90"
+                viewBox="0 0 48 48"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="24"
+                  cy="24"
+                  r={radius}
+                  fill="none"
+                  stroke="#E9ECE6"
+                  strokeWidth="4"
+                />
+                <circle
+                  cx="24"
+                  cy="24"
+                  r={radius}
+                  fill="none"
+                  stroke="#3D5A4C"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                  strokeDasharray={circumference}
+                  strokeDashoffset={dashOffset}
+                  className="transition-all duration-300"
+                />
+              </svg>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onNavigateTab('journal')}
+              className="rounded-2xl bg-white border border-[#E3E6E0] p-5 flex items-center justify-between gap-3 text-left hover:bg-[#FAFBF9] transition-colors"
+            >
+              <div>
+                <p className="text-xs text-[#5A655E] mb-1">Praise Journal</p>
+                <p className="text-2xl font-semibold tabular-nums text-[#1C2420]">
+                  {entries.length}
+                </p>
+                <p className="text-xs text-[#5A655E] mt-0.5">
+                  {todayJournalCount > 0
+                    ? `${todayJournalCount} written today`
+                    : 'saved thoughts'}
+                </p>
+              </div>
+              <div className="w-11 h-11 rounded-xl bg-[#EFF2ED] flex items-center justify-center shrink-0">
+                <BookOpen className="w-5 h-5 text-[#3D5A4C]" />
+              </div>
+            </button>
+          </section>
+        </div>
+
+        {/* Right / Secondary Column: Today's Daily Praise Watches */}
+        <section className="lg:col-span-5 rounded-3xl bg-white border border-[#E3E6E0] overflow-hidden">
+          <div className="px-6 py-5 border-b border-[#ECEFE9] flex items-center justify-between gap-4">
+            <div>
+              <h2 className="text-base font-semibold text-[#1C2420]">
+                {firstName ? `${firstName}'s Daily Watches` : 'Daily Praise Watches'}
+              </h2>
+              <p className="text-xs text-[#5A655E] mt-0.5 tabular-nums">
+                {formatTime12h(settings.wakeTime)} to {formatTime12h(settings.bedTime)} ·{' '}
+                {totalEnabled} times
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('schedule')}
+              className="min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-medium text-[#3D5A4C] hover:bg-[#EFF2ED] transition-colors whitespace-nowrap shrink-0"
+            >
+              Customize
+            </button>
+          </div>
+
+          <div className="divide-y divide-[#ECEFE9]">
+            {settings.times.map((time, idx) => {
+              const enabled = settings.enabledSlots[idx] ?? true;
+              if (!enabled) return null;
+
+              const isCompleted = completedToday.includes(idx);
+              const slotVerse = getVerseForSlot(
+                todayKey,
+                idx,
+                settings.times.length,
+              );
+              const watchName = getWatchLabel(idx, settings.times.length, time);
+              const slotMins = parseTimeToMinutes(time);
+              const isNext = nextSlot && !nextSlot.isPastAllToday && nextSlot.index === idx;
+              const isPast = !isCompleted && slotMins < nowMinutes;
+
+              return (
+                <div
+                  key={`${idx}-${time}`}
+                  className={`flex items-center gap-3 px-4 sm:px-5 py-3 transition-colors ${
+                    isNext ? 'bg-[#F3F6F3]' : 'hover:bg-[#FAFBF9]'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => void onToggleSlotCompleted(idx)}
+                    aria-label={
+                      isCompleted
+                        ? `Unmark ${watchName} as praised`
+                        : `Mark ${watchName} as praised`
+                    }
+                    className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl shrink-0"
+                  >
+                    <span
+                      className={`w-6 h-6 rounded-full border flex items-center justify-center transition-colors ${
+                        isCompleted
+                          ? 'bg-[#3D5A4C] border-[#3D5A4C] text-white'
+                          : isNext
+                            ? 'border-[#3D5A4C] bg-white'
+                            : 'border-[#C9D0C6] bg-white'
+                      }`}
+                    >
+                      {isCompleted && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onOpenPraiseSheet(idx, slotVerse)}
+                    className="flex-1 min-w-0 min-h-[44px] flex items-center justify-between gap-3 text-left py-1"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`text-sm font-medium tabular-nums ${
+                            isCompleted
+                              ? 'text-[#5A655E] line-through'
+                              : 'text-[#1C2420]'
+                          }`}
+                        >
+                          {formatTime12h(time)}
+                        </span>
+                        <span className="text-xs text-[#5A655E] truncate">
+                          · {watchName}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#5A655E] truncate mt-0.5">
+                        {slotVerse.reference}
+                        {isNext
+                          ? nextSlot.minutesUntil <= 0
+                            ? ' · Current watch'
+                            : ' · Up next'
+                          : isPast
+                            ? ' · Ready whenever you are'
+                            : ''}
+                      </p>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-[#8C968F] shrink-0" />
+                  </button>
+                </div>
+              );
+            })}
+
+            {totalEnabled === 0 && (
+              <div className="p-8 text-center">
+                <p className="text-sm text-[#5A655E] mb-3">
+                  All daily watches are currently paused.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('schedule')}
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#3D5A4C] text-white text-xs font-medium hover:bg-[#2F483C]"
+                >
+                  Enable Daily Watches
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+};
