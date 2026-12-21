@@ -1,5 +1,19 @@
 import React, { useState } from 'react';
-import { ArrowRightLeft, BookMarked, LogOut, Smartphone, User as UserIcon } from 'lucide-react';
+import {
+  ArrowRightLeft,
+  Bookmark,
+  BookMarked,
+  Loader2,
+  LogOut,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Search,
+  Smartphone,
+  Trash2,
+  User as UserIcon,
+  X,
+} from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { getPraiseVerses } from '../data/verses';
 import type { EsvPassagesState } from '../hooks/useEsvPassages';
@@ -8,10 +22,13 @@ import {
   ESV_COPYRIGHT_NOTICE,
   PRAISE_THEMES,
   type BibleVersion,
+  type CustomVerseInput,
   type PraiseTheme,
   type PraiseVerse,
   type UserSettings,
 } from '../types';
+import { lookupPublicDomainVerse } from '../utils/bibleLookup';
+import { lookupLiveEsvReference } from '../utils/esvApi';
 import { formatTime12h } from '../utils/schedule';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -21,7 +38,15 @@ interface SettingsViewProps {
   authError: string | null;
   settings: UserSettings;
   esv: EsvPassagesState;
+  libraryVerses: PraiseVerse[];
+  hiddenCount: number;
   onUpdateSettings: (next: UserSettings) => Promise<void>;
+  onAddCustomVerse: (input: CustomVerseInput) => Promise<PraiseVerse | null>;
+  onDeleteCustomVerse: (verseId: string) => Promise<void>;
+  onHideDefaultVerse: (verseId: string) => Promise<void>;
+  onRestoreDefaultVerses: () => Promise<void>;
+  onUpdateVersePrompt: (verseId: string, prompt: string, isCustom: boolean) => Promise<void>;
+  onResetDefaultVersePrompt: (verseId: string) => Promise<void>;
   onSignIn: () => Promise<void>;
   onSignOut: () => Promise<void>;
   onReflectOnVerse: (verse: PraiseVerse) => void;
@@ -34,13 +59,39 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   authError,
   settings,
   esv,
+  libraryVerses,
+  hiddenCount,
   onUpdateSettings,
+  onAddCustomVerse,
+  onDeleteCustomVerse,
+  onHideDefaultVerse,
+  onRestoreDefaultVerses,
+  onUpdateVersePrompt,
+  onResetDefaultVersePrompt,
   onSignIn,
   onSignOut,
   onReflectOnVerse,
   onOpenSchedule,
 }) => {
-  const [libraryFilter, setLibraryFilter] = useState<'All' | PraiseTheme>('All');
+  const [libraryFilter, setLibraryFilter] = useState<'All' | 'Custom' | PraiseTheme>('All');
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [referenceInput, setReferenceInput] = useState('');
+  const [isLookingUp, setIsLookingUp] = useState(false);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+  const [esvPreviewNote, setEsvPreviewNote] = useState<string | null>(null);
+  const [pulledVerse, setPulledVerse] = useState<{
+    reference: string;
+    webText: string;
+    kjvText: string;
+    esvText?: string;
+  } | null>(null);
+  const [customPrompt, setCustomPrompt] = useState('');
+  const [customTheme, setCustomTheme] = useState<PraiseTheme>('Gratitude');
+  const [customTimeOfDay, setCustomTimeOfDay] = useState<PraiseVerse['timeOfDay']>('any');
+  const [isSavingVerse, setIsSavingVerse] = useState(false);
+  const [editingPromptId, setEditingPromptId] = useState<string | null>(null);
+  const [editingPromptValue, setEditingPromptValue] = useState('');
+  const [isSavingPrompt, setIsSavingPrompt] = useState(false);
 
   const activeVersion: BibleVersion = settings.bibleVersion ?? 'WEB';
   const activeVersionInfo =
@@ -48,9 +99,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const isEsvLive = activeVersion === 'ESV' && esv.status === 'ready';
 
-  const verses = getPraiseVerses(activeVersion, esv.passages).filter((v) =>
-    libraryFilter === 'All' ? true : v.theme === libraryFilter,
-  );
+  const allLibraryVerses = getPraiseVerses(activeVersion, esv.passages, libraryVerses);
+  const customLibraryVerses = allLibraryVerses.filter((v) => v.isCustom);
+  const defaultLibraryVerses = allLibraryVerses.filter((v) => !v.isCustom);
+  const customCount = customLibraryVerses.length;
+  const verses = allLibraryVerses.filter((v) => {
+    if (libraryFilter === 'All') return true;
+    if (libraryFilter === 'Custom') return Boolean(v.isCustom);
+    return v.theme === libraryFilter;
+  });
 
   const handleSelectBibleVersion = (nextVersion: BibleVersion) => {
     if (nextVersion === activeVersion) return;
@@ -59,6 +116,291 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       bibleVersion: nextVersion,
     });
   };
+
+  const handleStartEditPrompt = (verse: PraiseVerse) => {
+    setEditingPromptId(verse.id);
+    setEditingPromptValue(verse.prompt);
+  };
+
+  const handleCancelEditPrompt = () => {
+    setEditingPromptId(null);
+    setEditingPromptValue('');
+  };
+
+  const handleSavePrompt = async (verse: PraiseVerse) => {
+    const cleaned = editingPromptValue.trim();
+    if (!cleaned || isSavingPrompt) return;
+    setIsSavingPrompt(true);
+    try {
+      await onUpdateVersePrompt(verse.id, cleaned, Boolean(verse.isCustom));
+      setEditingPromptId(null);
+      setEditingPromptValue('');
+    } finally {
+      setIsSavingPrompt(false);
+    }
+  };
+
+  const handleResetPrompt = async (verse: PraiseVerse) => {
+    if (isSavingPrompt) return;
+    setIsSavingPrompt(true);
+    try {
+      await onResetDefaultVersePrompt(verse.id);
+      setEditingPromptId(null);
+      setEditingPromptValue('');
+    } finally {
+      setIsSavingPrompt(false);
+    }
+  };
+
+  const renderVerseCard = (verse: PraiseVerse) => {
+    const isCustom = Boolean(verse.isCustom);
+    const isEditing = editingPromptId === verse.id;
+
+    return (
+      <article
+        key={verse.id}
+        className={
+          isCustom
+            ? 'rounded-2xl bg-[#F4F7F3] border border-[#C6D2C9] border-l-4 border-l-[#3D5A4C] p-5 flex flex-col justify-between gap-4 hover:bg-[#EFF4EE] hover:border-[#A9BBAD] hover:border-l-[#2F483C] transition-colors'
+            : 'rounded-2xl bg-white border border-[#E3E6E0] p-5 flex flex-col justify-between gap-4 hover:border-[#C9D0C6] transition-colors'
+        }
+      >
+        <div className="space-y-2.5">
+          <div className="flex items-start justify-between gap-2">
+            {isCustom ? (
+              <div className="space-y-1 pt-0.5 min-w-0">
+                <p className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider uppercase text-[#3D5A4C]">
+                  <Bookmark className="w-3 h-3 fill-[#3D5A4C]/20" />
+                  Custom
+                </p>
+                <p className="text-xs text-[#4A5951] leading-relaxed">
+                  {verse.reference} · {verse.theme} · {verse.version ?? 'WEB'}
+                </p>
+              </div>
+            ) : (
+              <p className="text-xs text-[#5A655E] leading-relaxed pt-1 min-w-0">
+                {verse.reference} · {verse.theme} · {verse.version ?? 'WEB'}
+              </p>
+            )}
+
+            <div className="flex items-center gap-0.5 -mr-1.5 -mt-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() =>
+                  isEditing ? handleCancelEditPrompt() : handleStartEditPrompt(verse)
+                }
+                aria-label={`Edit prompt for ${verse.reference}`}
+                title="Edit prompt"
+                className={`min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg transition-colors ${
+                  isEditing
+                    ? 'text-[#3D5A4C] bg-[#E8EFE9]'
+                    : isCustom
+                      ? 'text-[#6B7A71] hover:text-[#3D5A4C] hover:bg-[#E4ECE5]'
+                      : 'text-[#7D8881] hover:text-[#3D5A4C] hover:bg-[#EFF2ED]'
+                }`}
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (isCustom) {
+                    if (customCount <= 1 && libraryFilter === 'Custom') {
+                      setLibraryFilter('All');
+                    }
+                    void onDeleteCustomVerse(verse.id);
+                  } else {
+                    void onHideDefaultVerse(verse.id);
+                  }
+                }}
+                aria-label={`Remove ${verse.reference}`}
+                title={isCustom ? 'Delete custom verse' : 'Remove from library'}
+                className={`min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg hover:text-[#8E3B36] hover:bg-[#FAF4F3] transition-colors ${
+                  isCustom ? 'text-[#6B7A71]' : 'text-[#7D8881]'
+                }`}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onReflectOnVerse(verse)}
+            className="w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3D5A4C]/30 rounded-lg"
+          >
+            <p className="font-scripture text-xl leading-snug text-[#1C2420]">
+              &ldquo;{verse.text}&rdquo;
+            </p>
+          </button>
+
+          {isEditing ? (
+            <div
+              className={`space-y-2.5 border-t pt-3 ${
+                isCustom ? 'border-[#DCE5DD]' : 'border-[#ECEFE9]'
+              }`}
+            >
+              <label htmlFor={`edit-prompt-${verse.id}`} className="sr-only">
+                Prompt for {verse.reference}
+              </label>
+              <textarea
+                id={`edit-prompt-${verse.id}`}
+                rows={3}
+                maxLength={300}
+                value={editingPromptValue}
+                onChange={(e) => setEditingPromptValue(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    handleCancelEditPrompt();
+                  }
+                }}
+                autoFocus
+                placeholder="Write a personal gratitude or praise prompt..."
+                className="w-full rounded-xl border border-[#C6D2C9] bg-white px-3 py-2 text-xs leading-relaxed text-[#1C2420] placeholder:text-[#7D8881] focus:outline-none focus:ring-2 focus:ring-[#3D5A4C]/30 focus:border-[#3D5A4C] resize-none"
+              />
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] tabular-nums text-[#6A756E]">
+                  {editingPromptValue.length} / 300
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {!isCustom && verse.hasCustomPrompt && (
+                    <button
+                      type="button"
+                      disabled={isSavingPrompt}
+                      onClick={() => void handleResetPrompt(verse)}
+                      className="min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-medium text-[#5A655E] hover:text-[#1C2420] hover:bg-[#EFF2ED] disabled:opacity-45 transition-colors"
+                    >
+                      Reset
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleCancelEditPrompt}
+                    className="min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-medium text-[#5A655E] hover:text-[#1C2420] hover:bg-[#EFF2ED] transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!editingPromptValue.trim() || isSavingPrompt}
+                    onClick={() => void handleSavePrompt(verse)}
+                    className="min-h-[32px] px-3 py-1 rounded-lg bg-[#3D5A4C] text-white text-[11px] font-medium hover:bg-[#2F483C] disabled:opacity-45 transition-colors"
+                  >
+                    {isSavingPrompt ? 'Saving...' : 'Save'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onReflectOnVerse(verse)}
+              className={`w-full text-left text-xs leading-relaxed border-t pt-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3D5A4C]/30 rounded-b-lg ${
+                isCustom
+                  ? 'text-[#4F5D55] border-[#DCE5DD]'
+                  : 'text-[#5A655E] border-[#ECEFE9]'
+              }`}
+            >
+              <span>{verse.prompt}</span>
+              {!isCustom && verse.hasCustomPrompt && (
+                <span className="block text-[10px] font-medium text-[#3D5A4C] mt-1">
+                  Edited prompt
+                </span>
+              )}
+            </button>
+          )}
+        </div>
+      </article>
+    );
+  };
+
+  const resetAddForm = () => {
+    setReferenceInput('');
+    setPulledVerse(null);
+    setLookupError(null);
+    setEsvPreviewNote(null);
+    setCustomPrompt('');
+    setCustomTheme('Gratitude');
+    setCustomTimeOfDay('any');
+  };
+
+  const handlePullVerse = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = referenceInput.trim();
+    if (!trimmed || isLookingUp) return;
+
+    setIsLookingUp(true);
+    setLookupError(null);
+    setEsvPreviewNote(null);
+    setPulledVerse(null);
+
+    try {
+      const publicPromise = lookupPublicDomainVerse(trimmed);
+      const esvPromise =
+        activeVersion === 'ESV' ? lookupLiveEsvReference(trimmed) : Promise.resolve(null);
+
+      const [publicResult, esvResult] = await Promise.all([publicPromise, esvPromise]);
+
+      if (!publicResult.ok) {
+        setLookupError(publicResult.error);
+        return;
+      }
+
+      let esvText: string | undefined;
+      if (activeVersion === 'ESV' && esvResult) {
+        if (esvResult.ok) {
+          esvText = esvResult.text;
+        } else {
+          setEsvPreviewNote(
+            'Live ESV® preview is unavailable right now — showing WEB text. ESV® will load automatically when connected.',
+          );
+        }
+      }
+
+      setPulledVerse({
+        reference: publicResult.reference,
+        webText: publicResult.webText,
+        kjvText: publicResult.kjvText,
+        esvText,
+      });
+    } finally {
+      setIsLookingUp(false);
+    }
+  };
+
+  const handleSaveCustomVerse = async () => {
+    if (!pulledVerse || isSavingVerse) return;
+    setIsSavingVerse(true);
+    try {
+      await onAddCustomVerse({
+        reference: pulledVerse.reference,
+        text: pulledVerse.webText,
+        kjvText: pulledVerse.kjvText,
+        prompt: customPrompt.trim(),
+        theme: customTheme,
+        timeOfDay: customTimeOfDay,
+      });
+      resetAddForm();
+      setShowAddForm(false);
+      setLibraryFilter('All');
+    } finally {
+      setIsSavingVerse(false);
+    }
+  };
+
+  const previewText = pulledVerse
+    ? activeVersion === 'ESV' && pulledVerse.esvText
+      ? pulledVerse.esvText
+      : activeVersion === 'KJV'
+        ? pulledVerse.kjvText
+        : pulledVerse.webText
+    : '';
+  const previewVersionLabel: BibleVersion =
+    pulledVerse && activeVersion === 'ESV' && pulledVerse.esvText
+      ? 'ESV'
+      : activeVersion === 'KJV'
+        ? 'KJV'
+        : 'WEB';
 
   const initials = (user?.displayName || user?.email || 'U')
     .trim()
@@ -197,36 +539,229 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
 
             <div className="flex flex-col sm:items-end gap-1.5">
-              <div
-                className="inline-flex items-center rounded-xl bg-white border border-[#E3E6E0] p-1 gap-0.5 self-start sm:self-auto"
-                role="group"
-                aria-label="Bible translation"
-              >
-                {BIBLE_VERSIONS.map((version) => {
-                  const isSelected = activeVersion === version.id;
-                  return (
-                    <button
-                      key={version.id}
-                      type="button"
-                      onClick={() => handleSelectBibleVersion(version.id)}
-                      aria-pressed={isSelected}
-                      title={version.fullName}
-                      className={`min-h-[38px] min-w-[48px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
-                        isSelected
-                          ? 'bg-[#3D5A4C] text-white'
-                          : 'text-[#5A655E] hover:text-[#1C2420] hover:bg-[#F3F5F2]'
-                      }`}
-                    >
-                      {version.label}
-                    </button>
-                  );
-                })}
+              <div className="flex flex-wrap items-center gap-2">
+                <div
+                  className="inline-flex items-center rounded-xl bg-white border border-[#E3E6E0] p-1 gap-0.5"
+                  role="group"
+                  aria-label="Bible translation"
+                >
+                  {BIBLE_VERSIONS.map((version) => {
+                    const isSelected = activeVersion === version.id;
+                    return (
+                      <button
+                        key={version.id}
+                        type="button"
+                        onClick={() => handleSelectBibleVersion(version.id)}
+                        aria-pressed={isSelected}
+                        title={version.fullName}
+                        className={`min-h-[38px] min-w-[48px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                          isSelected
+                            ? 'bg-[#3D5A4C] text-white'
+                            : 'text-[#5A655E] hover:text-[#1C2420] hover:bg-[#F3F5F2]'
+                        }`}
+                      >
+                        {version.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAddForm((open) => {
+                      if (open) resetAddForm();
+                      return !open;
+                    });
+                  }}
+                  aria-expanded={showAddForm}
+                  className={`inline-flex items-center gap-1.5 min-h-[46px] px-3.5 py-2 rounded-xl text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    showAddForm
+                      ? 'bg-[#EFF2ED] text-[#1C2420] border border-[#DCE0D8]'
+                      : 'bg-[#3D5A4C] text-white hover:bg-[#2F483C]'
+                  }`}
+                >
+                  {showAddForm ? (
+                    <>
+                      <X className="w-3.5 h-3.5" />
+                      Close
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="w-3.5 h-3.5" />
+                      Add Verse
+                    </>
+                  )}
+                </button>
               </div>
               <p className="text-[11px] text-[#5A655E]">
                 {activeVersionInfo.fullName} · {activeVersionInfo.description}
               </p>
             </div>
           </div>
+
+          {showAddForm && (
+            <div className="rounded-2xl bg-white border border-[#DCE0D8] p-5 space-y-4">
+              <div>
+                <h3 className="text-sm font-semibold text-[#1C2420]">
+                  Add a Custom Verse
+                </h3>
+                <p className="text-xs text-[#5A655E] mt-0.5">
+                  Enter a Scripture reference and we&apos;ll pull the verse text automatically.
+                </p>
+              </div>
+
+              <form
+                onSubmit={(e) => void handlePullVerse(e)}
+                className="flex flex-col sm:flex-row gap-2.5"
+              >
+                <label htmlFor="custom-verse-ref" className="sr-only">
+                  Scripture reference
+                </label>
+                <input
+                  id="custom-verse-ref"
+                  type="text"
+                  maxLength={80}
+                  value={referenceInput}
+                  onChange={(e) => {
+                    setReferenceInput(e.target.value);
+                    if (pulledVerse) setPulledVerse(null);
+                    if (lookupError) setLookupError(null);
+                  }}
+                  placeholder="e.g., Psalm 23:1-2 or Romans 8:28"
+                  className="flex-1 min-h-[44px] rounded-xl border border-[#DCE0D8] bg-[#F7F8F6] px-4 py-2.5 text-sm text-[#1C2420] placeholder:text-[#7D8881] focus:outline-none focus:ring-2 focus:ring-[#3D5A4C]/30 focus:border-[#3D5A4C]"
+                />
+                <button
+                  type="submit"
+                  disabled={!referenceInput.trim() || isLookingUp}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#3D5A4C] text-white text-xs font-medium hover:bg-[#2F483C] disabled:opacity-45 transition-colors whitespace-nowrap shrink-0"
+                >
+                  {isLookingUp ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      Pulling...
+                    </>
+                  ) : (
+                    <>
+                      <Search className="w-3.5 h-3.5" />
+                      Pull Verse
+                    </>
+                  )}
+                </button>
+              </form>
+
+              {lookupError && (
+                <p className="text-xs text-[#8E3B36] bg-[#FAF4F3] border border-[#E6CFCB] rounded-xl px-4 py-2.5">
+                  {lookupError}
+                </p>
+              )}
+
+              {esvPreviewNote && (
+                <p className="text-xs text-[#5C492B] bg-[#FAF6F0] border border-[#E6DAC7] rounded-xl px-4 py-2.5">
+                  {esvPreviewNote}
+                </p>
+              )}
+
+              {pulledVerse && (
+                <div className="space-y-4 pt-2 border-t border-[#ECEFE9]">
+                  <div className="rounded-xl bg-[#F7F8F6] border border-[#E3E6E0] p-4 space-y-2">
+                    <p className="text-xs text-[#5A655E]">
+                      {pulledVerse.reference} · {previewVersionLabel}
+                    </p>
+                    <p className="font-scripture text-xl leading-snug text-[#1C2420]">
+                      &ldquo;{previewText}&rdquo;
+                    </p>
+                    {previewVersionLabel === 'ESV' && (
+                      <p className="text-[11px] leading-relaxed text-[#6E7972]">
+                        {ESV_COPYRIGHT_NOTICE}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="custom-verse-prompt"
+                      className="block text-xs font-medium text-[#5A655E]"
+                    >
+                      Gratitude prompt (optional)
+                    </label>
+                    <input
+                      id="custom-verse-prompt"
+                      type="text"
+                      maxLength={300}
+                      value={customPrompt}
+                      onChange={(e) => setCustomPrompt(e.target.value)}
+                      placeholder="What does this verse invite you to thank or praise God for right now?"
+                      className="w-full min-h-[44px] rounded-xl border border-[#DCE0D8] bg-[#F7F8F6] px-4 py-2.5 text-sm text-[#1C2420] placeholder:text-[#7D8881] focus:outline-none focus:ring-2 focus:ring-[#3D5A4C]/30 focus:border-[#3D5A4C]"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="custom-verse-theme"
+                        className="block text-xs font-medium text-[#5A655E]"
+                      >
+                        Theme
+                      </label>
+                      <select
+                        id="custom-verse-theme"
+                        value={customTheme}
+                        onChange={(e) => setCustomTheme(e.target.value as PraiseTheme)}
+                        className="w-full min-h-[44px] rounded-xl border border-[#DCE0D8] bg-[#F7F8F6] px-3 py-2 text-sm text-[#1C2420] focus:outline-none focus:ring-2 focus:ring-[#3D5A4C]/30 focus:border-[#3D5A4C]"
+                      >
+                        {PRAISE_THEMES.map((theme) => (
+                          <option key={theme} value={theme}>
+                            {theme}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="custom-verse-time"
+                        className="block text-xs font-medium text-[#5A655E]"
+                      >
+                        Best time of day
+                      </label>
+                      <select
+                        id="custom-verse-time"
+                        value={customTimeOfDay}
+                        onChange={(e) =>
+                          setCustomTimeOfDay(e.target.value as PraiseVerse['timeOfDay'])
+                        }
+                        className="w-full min-h-[44px] rounded-xl border border-[#DCE0D8] bg-[#F7F8F6] px-3 py-2 text-sm text-[#1C2420] focus:outline-none focus:ring-2 focus:ring-[#3D5A4C]/30 focus:border-[#3D5A4C]"
+                      >
+                        <option value="any">Any time</option>
+                        <option value="morning">Morning</option>
+                        <option value="midday">Midday</option>
+                        <option value="evening">Evening</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      disabled={isSavingVerse}
+                      onClick={() => void handleSaveCustomVerse()}
+                      className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#3D5A4C] text-white text-xs font-medium hover:bg-[#2F483C] disabled:opacity-45 transition-colors whitespace-nowrap"
+                    >
+                      {isSavingVerse ? 'Saving...' : 'Save to Library'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={resetAddForm}
+                      className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#DCE0D8] bg-white text-xs font-medium text-[#5A655E] hover:text-[#1C2420] hover:bg-[#EFF2ED] transition-colors whitespace-nowrap"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {activeVersion === 'ESV' && esv.status === 'loading' && (
             <p className="text-xs text-[#5A655E] bg-[#F3F5F2] border border-[#E3E6E0] rounded-xl px-4 py-2.5">
@@ -252,50 +787,134 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
             )}
 
-          <div
-            className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0"
-            role="group"
-            aria-label="Filter verses by theme"
-          >
-            {(['All', ...PRAISE_THEMES] as const).map((theme) => (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div
+              className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0"
+              role="group"
+              aria-label="Filter verses by theme"
+            >
               <button
-                key={theme}
                 type="button"
-                onClick={() => setLibraryFilter(theme)}
+                onClick={() => setLibraryFilter('All')}
                 className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                  libraryFilter === theme
+                  libraryFilter === 'All'
                     ? 'bg-[#3D5A4C] text-white'
                     : 'bg-white border border-[#E3E6E0] text-[#5A655E] hover:text-[#1C2420]'
                 }`}
               >
-                {theme}
+                All
               </button>
-            ))}
+              {customCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setLibraryFilter('Custom')}
+                  className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    libraryFilter === 'Custom'
+                      ? 'bg-[#3D5A4C] text-white'
+                      : 'bg-[#EEF3EE] border border-[#C6D2C9] text-[#2F483C] hover:bg-[#E4ECE5]'
+                  }`}
+                >
+                  <Bookmark className="w-3 h-3" />
+                  Custom ({customCount})
+                </button>
+              )}
+              {PRAISE_THEMES.map((theme) => (
+                <button
+                  key={theme}
+                  type="button"
+                  onClick={() => setLibraryFilter(theme)}
+                  className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    libraryFilter === theme
+                      ? 'bg-[#3D5A4C] text-white'
+                      : 'bg-white border border-[#E3E6E0] text-[#5A655E] hover:text-[#1C2420]'
+                  }`}
+                >
+                  {theme}
+                </button>
+              ))}
+            </div>
+
+            {hiddenCount > 0 && (
+              <button
+                type="button"
+                onClick={() => void onRestoreDefaultVerses()}
+                className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border border-[#DCE0D8] bg-white text-xs font-medium text-[#3D5A4C] hover:bg-[#EFF2ED] transition-colors whitespace-nowrap shrink-0"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Restore defaults ({hiddenCount} hidden)
+              </button>
+            )}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {verses.map((verse) => (
-            <button
-              key={verse.id}
-              type="button"
-              onClick={() => onReflectOnVerse(verse)}
-              className="text-left rounded-2xl bg-white border border-[#E3E6E0] p-5 flex flex-col justify-between gap-4 hover:bg-[#FAFBF9] hover:border-[#C9D0C6] transition-colors"
-            >
-              <div className="space-y-2.5">
-                <p className="text-xs text-[#5A655E]">
-                  {verse.reference} · {verse.theme} · {verse.version ?? 'WEB'}
-                </p>
-                <p className="font-scripture text-xl leading-snug text-[#1C2420]">
-                  &ldquo;{verse.text}&rdquo;
-                </p>
+        {allLibraryVerses.length === 0 ? (
+          <div className="rounded-2xl bg-white border border-[#E3E6E0] p-8 text-center space-y-4">
+            <p className="text-sm text-[#5A655E]">
+              Your Scripture Praise Library is currently empty. Add a custom verse or restore the built-in passages.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setShowAddForm(true)}
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl bg-[#3D5A4C] text-white text-xs font-medium hover:bg-[#2F483C] transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add Verse
+              </button>
+              {hiddenCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void onRestoreDefaultVerses()}
+                  className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl border border-[#DCE0D8] bg-white text-xs font-medium text-[#1C2420] hover:bg-[#EFF2ED] transition-colors"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 text-[#3D5A4C]" />
+                  Restore defaults ({hiddenCount})
+                </button>
+              )}
+            </div>
+          </div>
+        ) : verses.length === 0 ? (
+          <div className="rounded-2xl bg-white border border-[#E3E6E0] p-6 text-center">
+            <p className="text-sm text-[#5A655E]">
+              {libraryFilter === 'Custom'
+                ? 'You haven’t added any custom verses yet.'
+                : `No verses under ${libraryFilter} yet.`}
+            </p>
+          </div>
+        ) : libraryFilter === 'All' && customCount > 0 ? (
+          <div className="space-y-6">
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 text-xs font-medium text-[#2F483C]">
+                <Bookmark className="w-3.5 h-3.5 fill-[#3D5A4C]/15" />
+                <span>Your Custom Verses</span>
+                <span className="text-[#5A655E] font-normal tabular-nums">
+                  · {customCount} added
+                </span>
               </div>
-              <p className="text-xs text-[#5A655E] leading-relaxed border-t border-[#ECEFE9] pt-3">
-                {verse.prompt}
-              </p>
-            </button>
-          ))}
-        </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {customLibraryVerses.map(renderVerseCard)}
+              </div>
+            </div>
+
+            {defaultLibraryVerses.length > 0 && (
+              <div className="space-y-3 pt-2 border-t border-[#E3E6E0]">
+                <p className="text-xs font-medium text-[#5A655E]">
+                  Built-in Library
+                  <span className="font-normal tabular-nums">
+                    {' '}· {defaultLibraryVerses.length} verses
+                  </span>
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {defaultLibraryVerses.map(renderVerseCard)}
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {verses.map(renderVerseCard)}
+          </div>
+        )}
 
         {isEsvLive && (
           <p className="text-[11px] leading-relaxed text-[#5A655E] pt-1">

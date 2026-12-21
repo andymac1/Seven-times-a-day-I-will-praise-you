@@ -124,3 +124,87 @@ export async function fetchLiveEsvPassages(force = false): Promise<EsvFetchResul
 
   return inflightPromise;
 }
+
+const lookupMemoryCache = new Map<string, { reference: string; text: string }>();
+
+export async function lookupLiveEsvReference(
+  reference: string,
+): Promise<
+  | { ok: true; reference: string; text: string }
+  | { ok: false; status: EsvFetchStatus; error: string }
+> {
+  if (!PUSH_API_URL) {
+    return {
+      ok: false,
+      status: 'unconfigured',
+      error: 'Cloudflare Worker URL is not configured for live ESV® lookups.',
+    };
+  }
+
+  const trimmed = reference.trim();
+  const key = trimmed.toLowerCase().replace(/\s+/g, ' ');
+  const cached = lookupMemoryCache.get(key);
+  if (cached) {
+    return { ok: true, reference: cached.reference, text: cached.text };
+  }
+
+  try {
+    const response = await fetch(
+      `${PUSH_API_URL}/api/esv/lookup?q=${encodeURIComponent(trimmed)}`,
+      {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      },
+    );
+
+    let payload: { reference?: unknown; text?: unknown; error?: unknown } = {};
+    try {
+      payload = (await response.json()) as {
+        reference?: unknown;
+        text?: unknown;
+        error?: unknown;
+      };
+    } catch {
+      payload = {};
+    }
+
+    if (response.status === 503) {
+      return {
+        ok: false,
+        status: 'unconfigured',
+        error: 'ESV_API_KEY is not configured on seven-times-push-worker.',
+      };
+    }
+
+    if (!response.ok) {
+      const msg =
+        typeof payload.error === 'string' && payload.error.trim().length > 0
+          ? payload.error.trim()
+          : `Unable to look up ESV® passage (status ${response.status}).`;
+      return { ok: false, status: 'error', error: msg };
+    }
+
+    const text = typeof payload.text === 'string' ? payload.text.trim() : '';
+    const ref =
+      typeof payload.reference === 'string' && payload.reference.trim().length > 0
+        ? payload.reference.trim()
+        : trimmed;
+    if (!text) {
+      return {
+        ok: false,
+        status: 'error',
+        error: `No ESV® text returned for "${trimmed}".`,
+      };
+    }
+
+    lookupMemoryCache.set(key, { reference: ref, text });
+    return { ok: true, reference: ref, text };
+  } catch {
+    return {
+      ok: false,
+      status: 'error',
+      error: 'Could not reach the Cloudflare Worker for ESV® lookup.',
+    };
+  }
+}
+

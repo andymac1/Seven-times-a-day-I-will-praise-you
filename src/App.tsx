@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { BookOpen, Clock, Sun, User as UserIcon } from 'lucide-react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { JournalView } from './components/JournalView';
@@ -9,7 +9,7 @@ import { ScheduleView } from './components/ScheduleView';
 import { SettingsView } from './components/SettingsView';
 import { SplashPage } from './components/SplashPage';
 import { TodayView } from './components/TodayView';
-import { getVerseForSlot } from './data/verses';
+import { getVerseForSlot, PRAISE_VERSES } from './data/verses';
 import { useEsvPassages } from './hooks/useEsvPassages';
 import { useGentleNotifications } from './hooks/useGentleNotifications';
 import { useSanctuaryStore } from './hooks/useSanctuaryStore';
@@ -27,6 +27,8 @@ function SanctuaryApp() {
     dismissOnboarding,
     settings,
     entries,
+    customVerses,
+    versePrompts,
     todayKey,
     completedToday,
     updateSettings,
@@ -34,6 +36,12 @@ function SanctuaryApp() {
     addJournalEntry,
     updateJournalEntry,
     deleteJournalEntry,
+    addCustomVerse,
+    deleteCustomVerse,
+    hideDefaultVerse,
+    restoreDefaultVerses,
+    updateVersePrompt,
+    resetDefaultVersePrompt,
     signInWithGoogle,
     signOutUser,
   } = useSanctuaryStore();
@@ -70,13 +78,30 @@ function SanctuaryApp() {
     [],
   );
 
-  const esv = useEsvPassages(settings.bibleVersion);
+  const hiddenCount = useMemo(() => {
+    const defaultIds = new Set(PRAISE_VERSES.map((v) => v.id));
+    return (settings.hiddenVerseIds ?? []).filter((id) => defaultIds.has(id)).length;
+  }, [settings.hiddenVerseIds]);
+
+  const libraryVerses = useMemo(() => {
+    const hiddenSet = new Set(settings.hiddenVerseIds ?? []);
+    const visibleDefaults = PRAISE_VERSES.filter((v) => !hiddenSet.has(v.id)).map((v) => {
+      const override = versePrompts[v.id];
+      return override
+        ? { ...v, prompt: override, hasCustomPrompt: true }
+        : v;
+    });
+    return [...customVerses, ...visibleDefaults];
+  }, [customVerses, settings.hiddenVerseIds, versePrompts]);
+
+  const esv = useEsvPassages(settings.bibleVersion, customVerses);
 
   const { permission, requestPermission } = useGentleNotifications(
     settings,
     handleReminderTrigger,
     Boolean(user),
     esv.passages,
+    libraryVerses,
   );
 
   const webPush = useWebPush(settings);
@@ -174,6 +199,7 @@ function SanctuaryApp() {
                     0,
                     settings.bibleVersion,
                     esv.passages,
+                    libraryVerses,
                   ),
                 );
               }}
@@ -195,6 +221,7 @@ function SanctuaryApp() {
             todayKey={todayKey}
             settings={settings}
             esvPassages={esv.passages}
+            libraryVerses={libraryVerses}
             completedToday={completedToday}
             entries={entries}
             onDismissOnboarding={dismissOnboarding}
@@ -217,6 +244,7 @@ function SanctuaryApp() {
                   0,
                   settings.bibleVersion,
                   esv.passages,
+                  libraryVerses,
                 ),
               )
             }
@@ -229,6 +257,7 @@ function SanctuaryApp() {
           <ScheduleView
             settings={settings}
             esvPassages={esv.passages}
+            libraryVerses={libraryVerses}
             notificationPermission={permission}
             onUpdateSettings={updateSettings}
             onRequestNotificationPermission={requestPermission}
@@ -243,7 +272,15 @@ function SanctuaryApp() {
             authError={authError}
             settings={settings}
             esv={esv}
+            libraryVerses={libraryVerses}
+            hiddenCount={hiddenCount}
             onUpdateSettings={updateSettings}
+            onAddCustomVerse={addCustomVerse}
+            onDeleteCustomVerse={deleteCustomVerse}
+            onHideDefaultVerse={hideDefaultVerse}
+            onRestoreDefaultVerses={restoreDefaultVerses}
+            onUpdateVersePrompt={updateVersePrompt}
+            onResetDefaultVersePrompt={resetDefaultVersePrompt}
             onSignIn={signInWithGoogle}
             onSignOut={async () => {
               await signOutUser();
@@ -307,6 +344,7 @@ function SanctuaryApp() {
         totalSlots={settings.times.length}
         bibleVersion={settings.bibleVersion}
         esvPassages={esv.passages}
+        libraryVerses={libraryVerses}
         initialVerse={sheetState.verse}
         isAlreadyCompleted={
           sheetState.slotIndex >= 0 &&
@@ -315,6 +353,8 @@ function SanctuaryApp() {
         onClose={() => setSheetState((prev) => ({ ...prev, isOpen: false }))}
         onMarkPraisedOnly={(idx) => toggleSlotCompleted(idx, true)}
         onSaveReflection={addJournalEntry}
+        onUpdateVersePrompt={updateVersePrompt}
+        onResetDefaultVersePrompt={resetDefaultVersePrompt}
       />
 
       <OfflineIndicator />

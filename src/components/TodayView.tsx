@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { BookOpen, Check, ChevronRight, RefreshCw, SlidersHorizontal } from 'lucide-react';
+import { Bookmark, BookOpen, Check, ChevronRight, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { getVerseForSlot } from '../data/verses';
 import {
   ESV_COPYRIGHT_NOTICE,
@@ -24,6 +24,7 @@ interface TodayViewProps {
   todayKey: string;
   settings: UserSettings;
   esvPassages: Record<string, string>;
+  libraryVerses: PraiseVerse[];
   completedToday: number[];
   entries: JournalEntry[];
   onDismissOnboarding: () => void;
@@ -39,6 +40,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
   todayKey,
   settings,
   esvPassages,
+  libraryVerses,
   completedToday,
   entries,
   onDismissOnboarding,
@@ -79,6 +81,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
     verseOffset,
     settings.bibleVersion,
     esvPassages,
+    libraryVerses,
   );
   const displayedFeaturedVersion = featuredVerse.version ?? 'WEB';
 
@@ -192,8 +195,17 @@ export const TodayView: React.FC<TodayViewProps> = ({
             <div className="p-6 sm:p-8 space-y-6">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-4">
-                  <span className="text-xs font-medium text-[#5A655E]">
-                    {featuredVerse.reference} · {featuredVerse.theme} · {displayedFeaturedVersion}
+                  <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-medium text-[#5A655E]">
+                    {featuredVerse.isCustom && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider uppercase text-[#3D5A4C]">
+                        <Bookmark className="w-3 h-3 fill-[#3D5A4C]/20" />
+                        Custom
+                        <span aria-hidden="true" className="font-normal text-[#8C968F]">·</span>
+                      </span>
+                    )}
+                    <span>
+                      {featuredVerse.reference} · {featuredVerse.theme} · {displayedFeaturedVersion}
+                    </span>
                   </span>
                   <button
                     type="button"
@@ -336,6 +348,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
                 0,
                 settings.bibleVersion,
                 esvPassages,
+                libraryVerses,
               );
               const watchName = getWatchLabel(idx, settings.times.length, time);
               const slotMins = parseTimeToMinutes(time);
@@ -392,15 +405,24 @@ export const TodayView: React.FC<TodayViewProps> = ({
                           · {watchName}
                         </span>
                       </div>
-                      <p className="text-xs text-[#5A655E] truncate mt-0.5">
-                        {slotVerse.reference}
-                        {isNext
-                          ? nextSlot.minutesUntil <= 0
-                            ? ' · Current watch'
-                            : ' · Up next'
-                          : isPast
-                            ? ' · Ready whenever you are'
-                            : ''}
+                      <p className="flex items-center gap-1 text-xs text-[#5A655E] truncate mt-0.5">
+                        {slotVerse.isCustom && (
+                          <Bookmark
+                            aria-label="Custom verse"
+                            className="w-3 h-3 text-[#3D5A4C] fill-[#3D5A4C]/20 shrink-0"
+                          />
+                        )}
+                        <span className="truncate">
+                          {slotVerse.reference}
+                          {slotVerse.isCustom ? ' · Custom' : ''}
+                          {isNext
+                            ? nextSlot.minutesUntil <= 0
+                              ? ' · Current watch'
+                              : ' · Up next'
+                            : isPast
+                              ? ' · Ready whenever you are'
+                              : ''}
+                        </span>
                       </p>
                     </div>
                     <ChevronRight className="w-4 h-4 text-[#8C968F] shrink-0" />

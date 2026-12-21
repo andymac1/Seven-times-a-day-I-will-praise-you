@@ -24,8 +24,10 @@ import {
   BIBLE_VERSIONS,
   PRAISE_THEMES,
   type BibleVersion,
+  type CustomVerseInput,
   type JournalEntry,
   type PraiseTheme,
+  type PraiseVerse,
   type UserSettings,
 } from '../types';
 import { createDefaultSettings, getLocalDateKey } from '../utils/schedule';
@@ -33,6 +35,8 @@ import { createDefaultSettings, getLocalDateKey } from '../utils/schedule';
 const GUEST_SETTINGS_KEY = 'seven_times_guest_settings_v1';
 const GUEST_JOURNAL_KEY = 'seven_times_guest_journal_v1';
 const GUEST_PRAISE_LOG_KEY = 'seven_times_guest_praise_log_v1';
+const GUEST_CUSTOM_VERSES_KEY = 'seven_times_guest_custom_verses_v1';
+const GUEST_VERSE_PROMPTS_KEY = 'seven_times_guest_verse_prompts_v1';
 
 function getStorageKeys(uid: string | null) {
   if (!uid) {
@@ -40,12 +44,16 @@ function getStorageKeys(uid: string | null) {
       settings: GUEST_SETTINGS_KEY,
       journal: GUEST_JOURNAL_KEY,
       logs: GUEST_PRAISE_LOG_KEY,
+      customVerses: GUEST_CUSTOM_VERSES_KEY,
+      versePrompts: GUEST_VERSE_PROMPTS_KEY,
     };
   }
   return {
     settings: `seven_times_user_${uid}_settings_v1`,
     journal: `seven_times_user_${uid}_journal_v1`,
     logs: `seven_times_user_${uid}_praise_log_v1`,
+    customVerses: `seven_times_user_${uid}_custom_verses_v1`,
+    versePrompts: `seven_times_user_${uid}_verse_prompts_v1`,
   };
 }
 
@@ -78,9 +86,39 @@ function readStoredSettings(key: string): UserSettings {
       notificationsEnabled: Boolean(parsed.notificationsEnabled),
       chimeEnabled: parsed.chimeEnabled ?? true,
       bibleVersion: sanitizeBibleVersion(parsed.bibleVersion),
+      hiddenVerseIds: sanitizeHiddenVerseIds(parsed.hiddenVerseIds),
     };
   } catch {
     return createDefaultSettings();
+  }
+}
+
+function readStoredCustomVerses(key: string): PraiseVerse[] {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function readStoredVersePrompts(key: string): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return {};
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof v === 'string' && v.trim().length > 0) {
+        out[k] = v.trim().slice(0, 300);
+      }
+    }
+    return out;
+  } catch {
+    return {};
   }
 }
 
@@ -131,6 +169,32 @@ function sanitizeBibleVersion(raw: unknown): BibleVersion {
   return 'WEB';
 }
 
+function sanitizeHiddenVerseIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item === 'string') {
+      const cleaned = item.trim().slice(0, 64);
+      if (cleaned && !seen.has(cleaned)) {
+        seen.add(cleaned);
+        out.push(cleaned);
+      }
+    }
+    if (out.length >= 40) break;
+  }
+  return out;
+}
+
+const VALID_TIMES_OF_DAY: PraiseVerse['timeOfDay'][] = ['morning', 'midday', 'evening', 'any'];
+
+function sanitizeTimeOfDay(raw: unknown): PraiseVerse['timeOfDay'] {
+  if (typeof raw === 'string' && VALID_TIMES_OF_DAY.includes(raw as PraiseVerse['timeOfDay'])) {
+    return raw as PraiseVerse['timeOfDay'];
+  }
+  return 'any';
+}
+
 function sanitizeId(raw: string): string {
   const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '');
   return (cleaned || `id_${Date.now()}`).slice(0, 128);
@@ -171,6 +235,12 @@ export function useSanctuaryStore() {
   const [praiseLogs, setPraiseLogs] = useState<Record<string, number[]>>(() =>
     readStoredPraiseLogs(getStorageKeys(auth.currentUser?.uid ?? null).logs),
   );
+  const [customVerses, setCustomVerses] = useState<PraiseVerse[]>(() =>
+    readStoredCustomVerses(getStorageKeys(auth.currentUser?.uid ?? null).customVerses),
+  );
+  const [versePrompts, setVersePrompts] = useState<Record<string, string>>(() =>
+    readStoredVersePrompts(getStorageKeys(auth.currentUser?.uid ?? null).versePrompts),
+  );
 
   const todayKey = getLocalDateKey();
   const completedToday = praiseLogs[todayKey] ?? [];
@@ -186,6 +256,8 @@ export function useSanctuaryStore() {
       setSettings(readStoredSettings(keys.settings));
       setEntries(readStoredJournal(keys.journal));
       setPraiseLogs(readStoredPraiseLogs(keys.logs));
+      setCustomVerses(readStoredCustomVerses(keys.customVerses));
+      setVersePrompts(readStoredVersePrompts(keys.versePrompts));
       setIsNewUserOnboarding(false);
     }
     setUser(nextUser);
@@ -222,6 +294,26 @@ export function useSanctuaryStore() {
       // Ignore storage quota errors
     }
   }, [authReady, activeUid, praiseLogs]);
+
+  useEffect(() => {
+    if (!authReady) return;
+    const keys = getStorageKeys(activeUid);
+    try {
+      localStorage.setItem(keys.customVerses, JSON.stringify(customVerses));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [authReady, activeUid, customVerses]);
+
+  useEffect(() => {
+    if (!authReady) return;
+    const keys = getStorageKeys(activeUid);
+    try {
+      localStorage.setItem(keys.versePrompts, JSON.stringify(versePrompts));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [authReady, activeUid, versePrompts]);
 
   // Auth state listener — isolate state strictly whenever active user changes
   useEffect(() => {
@@ -330,6 +422,7 @@ export function useSanctuaryStore() {
           notificationsEnabled: Boolean(data.notificationsEnabled),
           chimeEnabled: data.chimeEnabled ?? true,
           bibleVersion: sanitizeBibleVersion(data.bibleVersion),
+          hiddenVerseIds: sanitizeHiddenVerseIds(data.hiddenVerseIds),
         });
       },
       (err) => handleFirestoreError(err, OperationType.GET, `users/${uid}`),
@@ -388,10 +481,60 @@ export function useSanctuaryStore() {
       (err) => handleFirestoreError(err, OperationType.LIST, logsPath),
     );
 
+    const customVersesPath = `users/${uid}/customVerses`;
+    const customVersesQuery = query(
+      collection(db, customVersesPath),
+      where('uid', '==', uid),
+      limit(100),
+    );
+    const unsubCustomVerses = onSnapshot(
+      customVersesQuery,
+      (snapshot) => {
+        const list: PraiseVerse[] = snapshot.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            reference: String(data.reference || ''),
+            text: String(data.text || ''),
+            kjvText: typeof data.kjvText === 'string' ? data.kjvText : '',
+            prompt: String(data.prompt || ''),
+            theme: sanitizeTheme(String(data.theme || 'Gratitude')),
+            timeOfDay: sanitizeTimeOfDay(data.timeOfDay),
+            isCustom: true,
+          };
+        });
+        setCustomVerses(list);
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, customVersesPath),
+    );
+
+    const versePromptsPath = `users/${uid}/versePrompts`;
+    const versePromptsQuery = query(
+      collection(db, versePromptsPath),
+      where('uid', '==', uid),
+      limit(100),
+    );
+    const unsubVersePrompts = onSnapshot(
+      versePromptsQuery,
+      (snapshot) => {
+        const mapped: Record<string, string> = {};
+        snapshot.docs.forEach((d) => {
+          const data = d.data();
+          if (typeof data.prompt === 'string' && data.prompt.trim().length > 0) {
+            mapped[d.id] = data.prompt.trim().slice(0, 300);
+          }
+        });
+        setVersePrompts(mapped);
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, versePromptsPath),
+    );
+
     return () => {
       unsubSettings();
       unsubEntries();
       unsubLogs();
+      unsubCustomVerses();
+      unsubVersePrompts();
     };
   }, [authReady, user?.uid, todayKey]);
 
@@ -404,6 +547,7 @@ export function useSanctuaryStore() {
         times: next.times.slice(0, clampedCount),
         enabledSlots: next.enabledSlots.slice(0, clampedCount),
         bibleVersion: sanitizeBibleVersion(next.bibleVersion),
+        hiddenVerseIds: sanitizeHiddenVerseIds(next.hiddenVerseIds),
       };
       setSettings(normalized);
 
@@ -424,6 +568,7 @@ export function useSanctuaryStore() {
             notificationsEnabled: normalized.notificationsEnabled,
             chimeEnabled: normalized.chimeEnabled,
             bibleVersion: normalized.bibleVersion,
+            hiddenVerseIds: normalized.hiddenVerseIds ?? [],
             updatedAt: serverTimestamp(),
           });
         } else {
@@ -437,6 +582,7 @@ export function useSanctuaryStore() {
             notificationsEnabled: normalized.notificationsEnabled,
             chimeEnabled: normalized.chimeEnabled,
             bibleVersion: normalized.bibleVersion,
+            hiddenVerseIds: normalized.hiddenVerseIds ?? [],
             updatedAt: serverTimestamp(),
           });
         }
@@ -624,6 +770,147 @@ export function useSanctuaryStore() {
     applyActiveUser(null);
   }, [applyActiveUser]);
 
+  const addCustomVerse = useCallback(
+    async (input: CustomVerseInput): Promise<PraiseVerse | null> => {
+      const reference = input.reference.trim().slice(0, 80);
+      const text = input.text.trim().slice(0, 1500);
+      const kjvText = input.kjvText.trim().slice(0, 1500);
+      const prompt =
+        input.prompt.trim().slice(0, 300) ||
+        'What does this verse invite you to thank or praise God for right now?';
+      if (!reference || !text) return null;
+
+      const verseId = `custom_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const newVerse: PraiseVerse = {
+        id: verseId,
+        reference,
+        text,
+        kjvText,
+        prompt,
+        theme: sanitizeTheme(input.theme),
+        timeOfDay: sanitizeTimeOfDay(input.timeOfDay),
+        isCustom: true,
+      };
+
+      setCustomVerses((prev) => [newVerse, ...prev.filter((v) => v.id !== verseId)]);
+
+      const uid = user?.uid;
+      if (!uid) return newVerse;
+
+      const path = `users/${uid}/customVerses/${verseId}`;
+      try {
+        await setDoc(doc(db, path), {
+          uid,
+          verseId,
+          reference: newVerse.reference,
+          text: newVerse.text,
+          kjvText: newVerse.kjvText ?? '',
+          prompt: newVerse.prompt,
+          theme: newVerse.theme,
+          timeOfDay: newVerse.timeOfDay,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, path);
+      }
+      return newVerse;
+    },
+    [user?.uid],
+  );
+
+  const deleteCustomVerse = useCallback(
+    async (verseId: string) => {
+      setCustomVerses((prev) => prev.filter((v) => v.id !== verseId));
+      const uid = user?.uid;
+      if (!uid) return;
+
+      const path = `users/${uid}/customVerses/${verseId}`;
+      try {
+        await deleteDoc(doc(db, path));
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, path);
+      }
+    },
+    [user?.uid],
+  );
+
+  const hideDefaultVerse = useCallback(
+    async (verseId: string) => {
+      const current = sanitizeHiddenVerseIds(settings.hiddenVerseIds);
+      if (current.includes(verseId)) return;
+      const nextHidden = [...current, verseId].slice(0, 40);
+      await updateSettings({ ...settings, hiddenVerseIds: nextHidden });
+    },
+    [settings, updateSettings],
+  );
+
+  const restoreDefaultVerses = useCallback(async () => {
+    await updateSettings({ ...settings, hiddenVerseIds: [] });
+  }, [settings, updateSettings]);
+
+  const updateVersePrompt = useCallback(
+    async (verseId: string, prompt: string, isCustom: boolean) => {
+      const cleaned = prompt.trim().slice(0, 300);
+      if (!cleaned) return;
+
+      if (isCustom) {
+        setCustomVerses((prev) =>
+          prev.map((v) => (v.id === verseId ? { ...v, prompt: cleaned } : v)),
+        );
+        const uid = user?.uid;
+        if (!uid) return;
+        const path = `users/${uid}/customVerses/${verseId}`;
+        try {
+          await updateDoc(doc(db, path), {
+            prompt: cleaned,
+            updatedAt: serverTimestamp(),
+          });
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, path);
+        }
+        return;
+      }
+
+      const safeVerseId = sanitizeId(verseId).slice(0, 64);
+      setVersePrompts((prev) => ({ ...prev, [safeVerseId]: cleaned }));
+      const uid = user?.uid;
+      if (!uid) return;
+      const path = `users/${uid}/versePrompts/${safeVerseId}`;
+      try {
+        await setDoc(doc(db, path), {
+          uid,
+          verseId: safeVerseId,
+          prompt: cleaned,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, path);
+      }
+    },
+    [user?.uid],
+  );
+
+  const resetDefaultVersePrompt = useCallback(
+    async (verseId: string) => {
+      const safeVerseId = sanitizeId(verseId).slice(0, 64);
+      setVersePrompts((prev) => {
+        const next = { ...prev };
+        delete next[safeVerseId];
+        return next;
+      });
+      const uid = user?.uid;
+      if (!uid) return;
+      const path = `users/${uid}/versePrompts/${safeVerseId}`;
+      try {
+        await deleteDoc(doc(db, path));
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, path);
+      }
+    },
+    [user?.uid],
+  );
+
   const dismissOnboarding = useCallback(() => {
     setIsNewUserOnboarding(false);
   }, []);
@@ -638,6 +925,8 @@ export function useSanctuaryStore() {
     settings,
     entries,
     praiseLogs,
+    customVerses,
+    versePrompts,
     todayKey,
     completedToday,
     updateSettings,
@@ -645,6 +934,12 @@ export function useSanctuaryStore() {
     addJournalEntry,
     updateJournalEntry,
     deleteJournalEntry,
+    addCustomVerse,
+    deleteCustomVerse,
+    hideDefaultVerse,
+    restoreDefaultVerses,
+    updateVersePrompt,
+    resetDefaultVersePrompt,
     signInWithGoogle,
     signOutUser,
   };

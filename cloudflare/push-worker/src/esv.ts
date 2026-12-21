@@ -161,3 +161,125 @@ export async function fetchEsvPassages(
   cachedAtMs = now;
   return { ok: true, passages: mapped };
 }
+
+const BIBLE_REF_RE = /^[1-3]?\s*[A-Za-z][A-Za-z\s]{0,24}\d+(?::\d+)?(?:\s*[-–—,]\s*\d+(?::\d+)?)*$/;
+const MAX_LOOKUP_CACHE = 50;
+const lookupCache = new Map<string, { reference: string; text: string; cachedAt: number }>();
+
+export function isValidBibleReference(raw: string): boolean {
+  const trimmed = raw.trim();
+  return trimmed.length >= 3 && trimmed.length <= 80 && BIBLE_REF_RE.test(trimmed);
+}
+
+export async function lookupEsvPassage(
+  apiKey: string,
+  reference: string,
+): Promise<
+  | { ok: true; reference: string; text: string }
+  | { ok: false; status: number; error: string }
+> {
+  const trimmed = reference.trim();
+  if (!isValidBibleReference(trimmed)) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'Please enter a valid Scripture reference (e.g., Psalm 23:1-2 or Romans 8:28).',
+    };
+  }
+
+  const cacheKey = trimmed.toLowerCase().replace(/\s+/g, ' ');
+  const now = Date.now();
+  const cached = lookupCache.get(cacheKey);
+  if (cached && now - cached.cachedAt < CACHE_TTL_MS) {
+    return { ok: true, reference: cached.reference, text: cached.text };
+  }
+
+  const apiUrl = new URL('https://api.esv.org/v3/passage/text/');
+  apiUrl.searchParams.set('q', trimmed);
+  apiUrl.searchParams.set('include-passage-references', 'false');
+  apiUrl.searchParams.set('include-verse-numbers', 'false');
+  apiUrl.searchParams.set('include-first-verse-numbers', 'false');
+  apiUrl.searchParams.set('include-footnotes', 'false');
+  apiUrl.searchParams.set('include-footnote-body', 'false');
+  apiUrl.searchParams.set('include-headings', 'false');
+  apiUrl.searchParams.set('include-short-copyright', 'false');
+  apiUrl.searchParams.set('include-selahs', 'false');
+  apiUrl.searchParams.set('indent-poetry', 'false');
+  apiUrl.searchParams.set('horizontal-lines', 'false');
+
+  let response: Response;
+  try {
+    response = await fetch(apiUrl.toString(), {
+      method: 'GET',
+      headers: {
+        Authorization: `Token ${apiKey.trim()}`,
+      },
+    });
+  } catch {
+    return { ok: false, status: 502, error: 'Could not reach the ESV API right now.' };
+  }
+
+  if (response.status === 401 || response.status === 403) {
+    return {
+      ok: false,
+      status: 502,
+      error: 'The ESV_API_KEY secret on the Cloudflare Worker was rejected by api.esv.org.',
+    };
+  }
+
+  if (response.status === 429) {
+    return {
+      ok: false,
+      status: 429,
+      error: 'ESV API rate limit reached. Please try again shortly.',
+    };
+  }
+
+  if (!response.ok) {
+    return {
+      ok: false,
+      status: 502,
+      error: `ESV API returned status ${response.status}.`,
+    };
+  }
+
+  let payload: { canonical?: unknown; passages?: unknown };
+  try {
+    payload = (await response.json()) as { canonical?: unknown; passages?: unknown };
+  } catch {
+    return { ok: false, status: 502, error: 'Unexpected response format from ESV API.' };
+  }
+
+  const firstRaw = Array.isArray(payload.passages) && typeof payload.passages[0] === 'string'
+    ? cleanPassageText(payload.passages[0])
+    : '';
+  if (!firstRaw) {
+    return {
+      ok: false,
+      status: 404,
+      error: `No ESV® passage found for "${trimmed}".`,
+    };
+  }
+
+  if (firstRaw.length > 1500) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'Please choose a shorter passage (a few verses) for your praise library.',
+    };
+  }
+
+  const canonical =
+    typeof payload.canonical === 'string' && payload.canonical.trim().length > 0
+      ? payload.canonical.trim()
+      : trimmed;
+
+  if (lookupCache.size >= MAX_LOOKUP_CACHE) {
+    const oldestKey = lookupCache.keys().next().value;
+    if (oldestKey !== undefined) lookupCache.delete(oldestKey);
+  }
+  lookupCache.set(cacheKey, { reference: canonical, text: firstRaw, cachedAt: now });
+
+  return { ok: true, reference: canonical, text: firstRaw };
+}
+

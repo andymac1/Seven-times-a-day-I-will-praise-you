@@ -14,7 +14,7 @@ import {
 import { getVerseForSlot } from '../data/verses';
 import type { NotificationSupportState } from '../hooks/useGentleNotifications';
 import type { WebPushStatus } from '../hooks/useWebPush';
-import type { UserSettings } from '../types';
+import type { PraiseVerse, UserSettings } from '../types';
 import {
   computeEvenlySpacedTimes,
   createDefaultSettings,
@@ -37,6 +37,7 @@ interface ScheduleWebPushControl {
 interface ScheduleViewProps {
   settings: UserSettings;
   esvPassages: Record<string, string>;
+  libraryVerses: PraiseVerse[];
   notificationPermission: NotificationSupportState;
   onUpdateSettings: (next: UserSettings) => Promise<void>;
   onRequestNotificationPermission: () => Promise<NotificationSupportState>;
@@ -46,6 +47,7 @@ interface ScheduleViewProps {
 export const ScheduleView: React.FC<ScheduleViewProps> = ({
   settings,
   esvPassages,
+  libraryVerses,
   notificationPermission,
   onUpdateSettings,
   onRequestNotificationPermission,
@@ -87,6 +89,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
         0,
         settings.bibleVersion,
         esvPassages,
+        libraryVerses,
       );
       const displayedVersion = v.version ?? 'WEB';
       return {
@@ -95,7 +98,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
         prompt: v.prompt,
       };
     });
-  }, [esvPassages, settings]);
+  }, [esvPassages, libraryVerses, settings]);
 
   const [icsBlobUrl, setIcsBlobUrl] = useState<string | null>(null);
 

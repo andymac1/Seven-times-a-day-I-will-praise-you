@@ -15,7 +15,7 @@ export const PRAISE_THEMES: PraiseTheme[] = [
   'Mercy',
 ];
 
-export type BibleVersion = 'WEB' | 'KJV' | 'ASV' | 'BBE' | 'ESV';
+export type BibleVersion = 'WEB' | 'KJV' | 'ESV';
 
 export const ESV_COPYRIGHT_NOTICE =
   'Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.';
@@ -41,18 +41,6 @@ export const BIBLE_VERSIONS: BibleVersionInfo[] = [
     description: 'Classic 1769 translation · Public domain',
   },
   {
-    id: 'ASV',
-    label: 'ASV',
-    fullName: 'American Standard Version',
-    description: 'Faithful literal English · Public domain',
-  },
-  {
-    id: 'BBE',
-    label: 'BBE',
-    fullName: 'Bible in Basic English',
-    description: 'Simple, plain wording · Public domain',
-  },
-  {
     id: 'ESV',
     label: 'ESV®',
     fullName: 'English Standard Version',
@@ -68,6 +56,18 @@ export interface PraiseVerse {
   theme: PraiseTheme;
   timeOfDay: 'morning' | 'midday' | 'evening' | 'any';
   version?: BibleVersion;
+  isCustom?: boolean;
+  kjvText?: string;
+  hasCustomPrompt?: boolean;
+}
+
+export interface CustomVerseInput {
+  reference: string;
+  text: string;
+  kjvText: string;
+  prompt: string;
+  theme: PraiseTheme;
+  timeOfDay: 'morning' | 'midday' | 'evening' | 'any';
 }
 
 export interface UserSettings {
@@ -79,6 +79,7 @@ export interface UserSettings {
   notificationsEnabled: boolean;
   chimeEnabled: boolean;
   bibleVersion: BibleVersion;
+  hiddenVerseIds?: string[];
 }
 
 export interface JournalEntry {

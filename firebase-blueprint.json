@@ -49,7 +49,11 @@
         "bibleVersion": {
           "type": "string",
           "description": "Preferred Bible translation for the Scripture Praise Library.",
-          "enum": ["WEB", "KJV", "ASV", "BBE", "ESV"]
+          "enum": ["WEB", "KJV", "ESV"]
+        },
+        "hiddenVerseIds": {
+          "type": "array",
+          "description": "IDs of default praise verses the user has removed from their library (max 40)."
         },
         "updatedAt": {
           "type": "string",
@@ -188,6 +192,121 @@
         "completedSlots",
         "updatedAt"
       ]
+    },
+    "CustomVerse": {
+      "title": "CustomVerse",
+      "description": "A user-added Scripture verse for their personal Scripture Praise Library (public-domain text only).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "verseId": {
+          "type": "string",
+          "description": "Document ID matching the path verseId.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reference": {
+          "type": "string",
+          "description": "Scripture reference (e.g., Psalm 23:1-2).",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "text": {
+          "type": "string",
+          "description": "Verse text in public-domain WEB.",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "kjvText": {
+          "type": "string",
+          "description": "Optional verse text in public-domain KJV.",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "prompt": {
+          "type": "string",
+          "description": "Gentle gratitude or reflection prompt.",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "theme": {
+          "type": "string",
+          "description": "Praise theme category.",
+          "enum": ["Gratitude", "Provision", "Creation", "Peace", "Strength", "Mercy"]
+        },
+        "timeOfDay": {
+          "type": "string",
+          "description": "Preferred daily watch bucket.",
+          "enum": ["morning", "midday", "evening", "any"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last modification."
+        }
+      },
+      "required": [
+        "uid",
+        "verseId",
+        "reference",
+        "text",
+        "kjvText",
+        "prompt",
+        "theme",
+        "timeOfDay",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VersePrompt": {
+      "title": "VersePrompt",
+      "description": "A user-edited gratitude prompt override for a built-in Scripture verse.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "verseId": {
+          "type": "string",
+          "description": "Document ID matching the built-in verse ID.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "prompt": {
+          "type": "string",
+          "description": "User's custom gratitude or reflection prompt.",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last modification."
+        }
+      },
+      "required": [
+        "uid",
+        "verseId",
+        "prompt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -208,6 +327,18 @@
         "$ref": "#/entities/DailyPraiseLog"
       },
       "description": "Owner-scoped daily completed praise slot logs."
+    },
+    "/users/{userId}/customVerses/{verseId}": {
+      "schema": {
+        "$ref": "#/entities/CustomVerse"
+      },
+      "description": "Owner-scoped custom Scripture verses added to the praise library."
+    },
+    "/users/{userId}/versePrompts/{verseId}": {
+      "schema": {
+        "$ref": "#/entities/VersePrompt"
+      },
+      "description": "Owner-scoped custom reflection prompts overriding built-in verse prompts."
     }
   }
 }

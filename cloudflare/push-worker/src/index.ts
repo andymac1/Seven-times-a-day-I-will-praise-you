@@ -2,6 +2,8 @@ import {
   ESV_COPYRIGHT_NOTICE,
   fetchEsvPassages,
   isAllowedEsvPassageId,
+  isValidBibleReference,
+  lookupEsvPassage,
 } from './esv';
 import { getVerseForPush, getWatchLabel } from './verses';
 import {
@@ -187,6 +189,48 @@ export default {
       return new Response(
         JSON.stringify({
           passages,
+          copyright: ESV_COPYRIGHT_NOTICE,
+        }),
+        {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json',
+            'Cache-Control': 'private, max-age=3600',
+            ...getCorsHeaders(request, env),
+          },
+        },
+      );
+    }
+
+    if (path === '/api/esv/lookup' && request.method === 'GET') {
+      if (!env.ESV_API_KEY || !env.ESV_API_KEY.trim()) {
+        return jsonResponse(
+          { error: 'ESV_API_KEY is not configured on the Cloudflare Worker.' },
+          503,
+          request,
+          env,
+        );
+      }
+
+      const queryRef = url.searchParams.get('q')?.trim() ?? '';
+      if (!isValidBibleReference(queryRef)) {
+        return jsonResponse(
+          { error: 'Please enter a valid Scripture reference (e.g., Psalm 23:1-2).' },
+          400,
+          request,
+          env,
+        );
+      }
+
+      const result = await lookupEsvPassage(env.ESV_API_KEY, queryRef);
+      if (!result.ok) {
+        return jsonResponse({ error: result.error }, result.status, request, env);
+      }
+
+      return new Response(
+        JSON.stringify({
+          reference: result.reference,
+          text: result.text,
           copyright: ESV_COPYRIGHT_NOTICE,
         }),
         {

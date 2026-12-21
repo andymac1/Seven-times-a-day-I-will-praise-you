@@ -49,6 +49,7 @@ export function useGentleNotifications(
   onTriggerMoment: (slotIndex: number, verse: PraiseVerse) => void,
   enabled = true,
   esvPassages?: Record<string, string>,
+  libraryVerses?: PraiseVerse[],
 ) {
   const [permission, setPermission] = useState<NotificationSupportState>(() =>
     getPermissionState(),
@@ -82,6 +83,7 @@ export function useGentleNotifications(
         0,
         settings.bibleVersion,
         esvPassages,
+        libraryVerses,
       );
       const displayedVersion = verse.version ?? 'WEB';
       const watch = getWatchLabel(slotIndex, settings.times.length, settings.times[slotIndex] ?? '07:00');
@@ -98,7 +100,7 @@ export function useGentleNotifications(
         );
       }
     },
-    [esvPassages, permission, settings.bibleVersion, settings.chimeEnabled, settings.times],
+    [esvPassages, libraryVerses, permission, settings.bibleVersion, settings.chimeEnabled, settings.times],
   );
 
   // Check every 20s if a scheduled praise moment has arrived while the app is active
@@ -138,6 +140,7 @@ export function useGentleNotifications(
             0,
             settings.bibleVersion,
             esvPassages,
+            libraryVerses,
           );
           const displayedVersion = verse.version ?? 'WEB';
           const watch = getWatchLabel(idx, settings.times.length, time);
@@ -159,7 +162,7 @@ export function useGentleNotifications(
 
     const interval = window.setInterval(checkSchedule, 20_000);
     return () => window.clearInterval(interval);
-  }, [enabled, esvPassages, onTriggerMoment, permission, settings]);
+  }, [enabled, esvPassages, libraryVerses, onTriggerMoment, permission, settings]);
 
   return {
     permission,

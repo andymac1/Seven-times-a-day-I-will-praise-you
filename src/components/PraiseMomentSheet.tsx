@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, RefreshCw, X } from 'lucide-react';
+import { Bookmark, Check, Pencil, RefreshCw, X } from 'lucide-react';
 import { getVerseForSlot, getVerseInVersion } from '../data/verses';
 import {
   ESV_COPYRIGHT_NOTICE,
@@ -17,6 +17,7 @@ interface PraiseMomentSheetProps {
   totalSlots: number;
   bibleVersion: BibleVersion;
   esvPassages: Record<string, string>;
+  libraryVerses: PraiseVerse[];
   initialVerse?: PraiseVerse;
   isAlreadyCompleted: boolean;
   onClose: () => void;
@@ -29,6 +30,8 @@ interface PraiseMomentSheetProps {
     content: string;
     theme: PraiseTheme;
   }) => Promise<void>;
+  onUpdateVersePrompt?: (verseId: string, prompt: string, isCustom: boolean) => Promise<void>;
+  onResetDefaultVersePrompt?: (verseId: string) => Promise<void>;
 }
 
 export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
@@ -38,21 +41,31 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
   totalSlots,
   bibleVersion,
   esvPassages,
+  libraryVerses,
   initialVerse,
   isAlreadyCompleted,
   onClose,
   onMarkPraisedOnly,
   onSaveReflection,
+  onUpdateVersePrompt,
+  onResetDefaultVersePrompt,
 }) => {
   const dateKey = getLocalDateKey();
   const [cycleOffset, setCycleOffset] = useState(0);
   const [content, setContent] = useState('');
   const [theme, setTheme] = useState<PraiseTheme>('Gratitude');
   const [isSaving, setIsSaving] = useState(false);
+  const [isEditingPrompt, setIsEditingPrompt] = useState(false);
+  const [promptDraft, setPromptDraft] = useState('');
+  const [isSavingPrompt, setIsSavingPrompt] = useState(false);
+
+  const syncedInitialVerse = initialVerse
+    ? (libraryVerses.find((v) => v.id === initialVerse.id) ?? initialVerse)
+    : undefined;
 
   const activeVerse =
-    cycleOffset === 0 && initialVerse
-      ? getVerseInVersion(initialVerse, bibleVersion, esvPassages)
+    cycleOffset === 0 && syncedInitialVerse
+      ? getVerseInVersion(syncedInitialVerse, bibleVersion, esvPassages)
       : getVerseForSlot(
           dateKey,
           Math.max(0, slotIndex),
@@ -60,6 +73,7 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
           cycleOffset,
           bibleVersion,
           esvPassages,
+          libraryVerses,
         );
   const displayedVersion = activeVerse.version ?? 'WEB';
 
@@ -69,6 +83,9 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
       setContent('');
       setTheme(initialVerse?.theme ?? 'Gratitude');
       setIsSaving(false);
+      setIsEditingPrompt(false);
+      setPromptDraft('');
+      setIsSavingPrompt(false);
     }
   }, [isOpen, slotIndex, initialVerse]);
 
@@ -187,8 +204,17 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
               &ldquo;{activeVerse.text}&rdquo;
             </p>
             <div className="flex items-center justify-between gap-4 pt-1">
-              <span className="text-sm font-medium text-[#3D5A4C]">
-                {activeVerse.reference} · {displayedVersion}
+              <span className="inline-flex flex-wrap items-center gap-1.5 text-sm font-medium text-[#3D5A4C]">
+                {activeVerse.isCustom && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider uppercase text-[#3D5A4C]">
+                    <Bookmark className="w-3 h-3 fill-[#3D5A4C]/20" />
+                    Custom
+                    <span aria-hidden="true" className="font-normal text-[#8C968F]">·</span>
+                  </span>
+                )}
+                <span>
+                  {activeVerse.reference} · {displayedVersion}
+                </span>
               </span>
               <button
                 type="button"
@@ -212,12 +238,115 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
 
           {/* Gratitude Prompt & Journal Input */}
           <div className="space-y-3">
-            <label
-              htmlFor="praise-journal-input"
-              className="block text-sm font-medium text-[#1C2420] leading-relaxed"
-            >
-              {activeVerse.prompt}
-            </label>
+            {isEditingPrompt && onUpdateVersePrompt ? (
+              <div className="rounded-xl bg-[#F7F8F6] border border-[#DCE0D8] p-3 space-y-2.5">
+                <label
+                  htmlFor="sheet-prompt-editor"
+                  className="block text-[11px] font-medium text-[#5A655E]"
+                >
+                  Edit prompt for {activeVerse.reference}
+                </label>
+                <textarea
+                  id="sheet-prompt-editor"
+                  rows={2}
+                  maxLength={300}
+                  value={promptDraft}
+                  onChange={(e) => setPromptDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      setIsEditingPrompt(false);
+                      setPromptDraft('');
+                    }
+                  }}
+                  autoFocus
+                  className="w-full rounded-lg border border-[#C6D2C9] bg-white px-3 py-2 text-sm text-[#1C2420] focus:outline-none focus:ring-2 focus:ring-[#3D5A4C]/30 focus:border-[#3D5A4C] resize-none"
+                />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] tabular-nums text-[#6A756E]">
+                    {promptDraft.length} / 300
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {!activeVerse.isCustom &&
+                      activeVerse.hasCustomPrompt &&
+                      onResetDefaultVersePrompt && (
+                        <button
+                          type="button"
+                          disabled={isSavingPrompt}
+                          onClick={async () => {
+                            setIsSavingPrompt(true);
+                            try {
+                              await onResetDefaultVersePrompt(activeVerse.id);
+                              setIsEditingPrompt(false);
+                              setPromptDraft('');
+                            } finally {
+                              setIsSavingPrompt(false);
+                            }
+                          }}
+                          className="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium text-[#5A655E] hover:text-[#1C2420] hover:bg-[#EFF2ED] disabled:opacity-45"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsEditingPrompt(false);
+                        setPromptDraft('');
+                      }}
+                      className="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium text-[#5A655E] hover:text-[#1C2420] hover:bg-[#EFF2ED]"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!promptDraft.trim() || isSavingPrompt}
+                      onClick={async () => {
+                        const cleaned = promptDraft.trim();
+                        if (!cleaned) return;
+                        setIsSavingPrompt(true);
+                        try {
+                          await onUpdateVersePrompt(
+                            activeVerse.id,
+                            cleaned,
+                            Boolean(activeVerse.isCustom),
+                          );
+                          setIsEditingPrompt(false);
+                          setPromptDraft('');
+                        } finally {
+                          setIsSavingPrompt(false);
+                        }
+                      }}
+                      className="min-h-[34px] px-3 py-1 rounded-lg bg-[#3D5A4C] text-white text-xs font-medium hover:bg-[#2F483C] disabled:opacity-45"
+                    >
+                      {isSavingPrompt ? 'Saving...' : 'Save Prompt'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-start justify-between gap-3">
+                <label
+                  htmlFor="praise-journal-input"
+                  className="block text-sm font-medium text-[#1C2420] leading-relaxed"
+                >
+                  {activeVerse.prompt}
+                </label>
+                {onUpdateVersePrompt && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPromptDraft(activeVerse.prompt);
+                      setIsEditingPrompt(true);
+                    }}
+                    aria-label="Edit prompt"
+                    title="Edit prompt"
+                    className="min-h-[34px] min-w-[34px] -mr-1 -mt-1 flex items-center justify-center rounded-lg text-[#7D8881] hover:text-[#3D5A4C] hover:bg-[#EFF2ED] transition-colors shrink-0"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
             <textarea
               id="praise-journal-input"
               rows={4}

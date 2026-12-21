@@ -47,7 +47,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'uid', 'wakeTime', 'bedTime', 'dailyCount',
           'times', 'enabledSlots', 'notificationsEnabled',
-          'chimeEnabled', 'bibleVersion', 'updatedAt'
+          'chimeEnabled', 'bibleVersion', 'hiddenVerseIds', 'updatedAt'
         ])
         && data.uid is string
         && data.uid == userId
@@ -69,7 +69,8 @@ service cloud.firestore {
         && data.enabledSlots[0] is bool
         && data.notificationsEnabled is bool
         && data.chimeEnabled is bool
-        && (!('bibleVersion' in data) || (data.bibleVersion is string && data.bibleVersion in ['WEB', 'KJV', 'ASV', 'BBE', 'ESV']))
+        && (!('bibleVersion' in data) || (data.bibleVersion is string && data.bibleVersion in ['WEB', 'KJV', 'ESV']))
+        && (!('hiddenVerseIds' in data) || (data.hiddenVerseIds is list && data.hiddenVerseIds.size() <= 40 && (data.hiddenVerseIds.size() == 0 || (data.hiddenVerseIds[0] is string && data.hiddenVerseIds[0].size() >= 1 && data.hiddenVerseIds[0].size() <= 64))))
         && data.updatedAt is timestamp
         && data.updatedAt == request.time;
     }
@@ -131,6 +132,59 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    // Validation Blueprint: CustomVerse
+    function isValidCustomVerse(data, userId, verseId) {
+      return data.keys().hasAll([
+          'uid', 'verseId', 'reference', 'text', 'kjvText',
+          'prompt', 'theme', 'timeOfDay', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'verseId', 'reference', 'text', 'kjvText',
+          'prompt', 'theme', 'timeOfDay', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.verseId is string
+        && data.verseId == verseId
+        && data.reference is string
+        && data.reference.size() >= 1
+        && data.reference.size() <= 80
+        && data.text is string
+        && data.text.size() >= 1
+        && data.text.size() <= 1500
+        && data.kjvText is string
+        && data.kjvText.size() <= 1500
+        && data.prompt is string
+        && data.prompt.size() >= 1
+        && data.prompt.size() <= 300
+        && data.theme is string
+        && data.theme in ['Gratitude', 'Provision', 'Creation', 'Peace', 'Strength', 'Mercy']
+        && data.timeOfDay is string
+        && data.timeOfDay in ['morning', 'midday', 'evening', 'any']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    // Validation Blueprint: VersePrompt
+    function isValidVersePrompt(data, userId, verseId) {
+      return data.keys().hasAll(['uid', 'verseId', 'prompt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'verseId', 'prompt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.verseId is string
+        && data.verseId == verseId
+        && data.verseId.size() >= 1
+        && data.verseId.size() <= 64
+        && data.prompt is string
+        && data.prompt.size() >= 1
+        && data.prompt.size() <= 300
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
     // Collection: /users/{userId}
     match /users/{userId} {
       allow get: if isValidId(userId) && isOwner(userId);
@@ -145,7 +199,7 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'wakeTime', 'bedTime', 'dailyCount', 'times',
           'enabledSlots', 'notificationsEnabled', 'chimeEnabled',
-          'bibleVersion', 'updatedAt'
+          'bibleVersion', 'hiddenVerseIds', 'updatedAt'
         ]);
       allow delete: if isValidId(userId) && isOwner(userId);
 
@@ -190,6 +244,48 @@ service cloud.firestore {
             'completedSlots', 'updatedAt'
           ]);
         allow delete: if isValidId(userId) && isValidDateKey(dateKey) && isOwner(userId);
+      }
+
+      // Subcollection: /users/{userId}/customVerses/{verseId}
+      match /customVerses/{verseId} {
+        allow get: if isValidId(userId) && isValidId(verseId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(verseId)
+          && isOwner(userId)
+          && isValidCustomVerse(incoming(), userId, verseId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(verseId)
+          && isOwner(userId)
+          && isValidCustomVerse(incoming(), userId, verseId)
+          && incoming().uid == existing().uid
+          && incoming().verseId == existing().verseId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'reference', 'text', 'kjvText', 'prompt', 'theme', 'timeOfDay', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(verseId) && isOwner(userId);
+      }
+
+      // Subcollection: /users/{userId}/versePrompts/{verseId}
+      match /versePrompts/{verseId} {
+        allow get: if isValidId(userId) && isValidId(verseId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(verseId)
+          && isOwner(userId)
+          && isValidVersePrompt(incoming(), userId, verseId);
+        allow update: if isValidId(userId)
+          && isValidId(verseId)
+          && isOwner(userId)
+          && isValidVersePrompt(incoming(), userId, verseId)
+          && incoming().uid == existing().uid
+          && incoming().verseId == existing().verseId
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'prompt', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(verseId) && isOwner(userId);
       }
     }
   }
