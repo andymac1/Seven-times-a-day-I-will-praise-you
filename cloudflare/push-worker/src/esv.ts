@@ -165,7 +165,7 @@ export async function fetchEsvPassages(
   return { ok: true, passages: mapped };
 }
 
-const BIBLE_REF_RE = /^[1-3]?\s*[A-Za-z][A-Za-z\s]{0,24}\d+(?::\d+)?(?:\s*[-–—,]\s*\d+(?::\d+)?)*$/;
+const BIBLE_REF_RE = /^[1-3]?\s*[A-Za-z][A-Za-z.\s]{0,24}\d+(?::\d+)?(?:\s*[-–—,]\s*\d+(?::\d+)?)*$/;
 const MAX_LOOKUP_CACHE = 50;
 const lookupCache = new Map<string, { reference: string; text: string; cachedAt: number }>();
 

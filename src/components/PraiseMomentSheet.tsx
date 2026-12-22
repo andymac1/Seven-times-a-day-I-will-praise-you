@@ -5,6 +5,7 @@ import {
   ESV_COPYRIGHT_NOTICE,
   PRAISE_THEMES,
   type BibleVersion,
+  type JournalEntryType,
   type PraiseTheme,
   type PraiseVerse,
 } from '../types';
@@ -31,6 +32,7 @@ interface PraiseMomentSheetProps {
     prompt: string;
     content: string;
     theme: PraiseTheme;
+    entryType?: JournalEntryType;
   }) => Promise<void>;
   onUpdateVersePrompt?: (verseId: string, prompt: string, isCustom: boolean) => Promise<void>;
   onResetDefaultVersePrompt?: (verseId: string) => Promise<void>;
@@ -57,6 +59,7 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
   const [cycleOffset, setCycleOffset] = useState(0);
   const [content, setContent] = useState('');
   const [theme, setTheme] = useState<PraiseTheme>('Gratitude');
+  const [entryType, setEntryType] = useState<JournalEntryType>('praise');
   const [isSaving, setIsSaving] = useState(false);
   const [isEditingPrompt, setIsEditingPrompt] = useState(false);
   const [promptDraft, setPromptDraft] = useState('');
@@ -85,6 +88,7 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
       setCycleOffset(0);
       setContent('');
       setTheme(initialVerse?.theme ?? 'Gratitude');
+      setEntryType('praise');
       setIsSaving(false);
       setIsEditingPrompt(false);
       setPromptDraft('');
@@ -110,6 +114,7 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
     const activeSlot = slotIndex;
     const verseSnapshot = activeVerse;
     const selectedTheme = theme;
+    const selectedType = entryType;
 
     // Close immediately so the UI feels instant; Firestore syncs optimistically in the background.
     onClose();
@@ -122,6 +127,7 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
         prompt: verseSnapshot.prompt,
         content: trimmed,
         theme: selectedTheme,
+        entryType: selectedType,
       }).catch(() => {
         // Store logs sync errors without trapping the user in the modal
       });
@@ -351,13 +357,47 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
                 )}
               </div>
             )}
+            <div
+              className="inline-flex items-center rounded-xl bg-[#F1F3EE] p-1 gap-0.5"
+              role="group"
+              aria-label="Entry type"
+            >
+              <button
+                type="button"
+                aria-pressed={entryType === 'praise'}
+                onClick={() => setEntryType('praise')}
+                className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                  entryType === 'praise'
+                    ? 'bg-white text-[#1C2420] shadow-xs'
+                    : 'text-[#5A655E] hover:text-[#1C2420]'
+                }`}
+              >
+                Praise &amp; Gratitude
+              </button>
+              <button
+                type="button"
+                aria-pressed={entryType === 'prayer'}
+                onClick={() => setEntryType('prayer')}
+                className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                  entryType === 'prayer'
+                    ? 'bg-white text-[#1C2420] shadow-xs'
+                    : 'text-[#5A655E] hover:text-[#1C2420]'
+                }`}
+              >
+                Prayer Request
+              </button>
+            </div>
             <textarea
               id="praise-journal-input"
               rows={4}
               maxLength={4000}
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="Optional: write a brief prayer, gratitude note, or praise thought..."
+              placeholder={
+                entryType === 'prayer'
+                  ? 'Write a prayer, burden, or request to revisit later and record how God answers...'
+                  : 'Optional: write a brief prayer, gratitude note, or praise thought...'
+              }
               className="w-full rounded-2xl border border-[#DCE0D8] bg-[#F7F8F6] px-4 py-3.5 text-[15px] text-[#1C2420] placeholder:text-[#7D8881] focus:outline-none focus:ring-2 focus:ring-[#3D5A4C]/30 focus:border-[#3D5A4C] transition-colors resize-none"
             />
             <div className="flex items-center justify-between text-xs text-[#5A655E]">
@@ -393,13 +433,17 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
                 'Saving...'
               ) : slotIndex >= 0 ? (
                 hasText ? (
-                  'Save to Journal & Mark Praised'
+                  entryType === 'prayer'
+                    ? 'Save Prayer & Mark Praised'
+                    : 'Save to Journal & Mark Praised'
                 ) : (
                   <>
                     <Check className="w-4 h-4" />
                     {isAlreadyCompleted ? 'Praised · Done' : 'Mark Praised'}
                   </>
                 )
+              ) : entryType === 'prayer' ? (
+                'Save Prayer Request'
               ) : (
                 'Save to Journal'
               )}

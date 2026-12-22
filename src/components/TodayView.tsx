@@ -91,6 +91,9 @@ export const TodayView: React.FC<TodayViewProps> = ({
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
   const todayJournalCount = entries.filter((e) => e.dateKey === todayKey).length;
+  const openPrayerCount = entries.filter(
+    (e) => e.entryType === 'prayer' && e.prayerStatus !== 'answered',
+  ).length;
   const firstName = user?.displayName?.split(' ')[0] ?? null;
 
   // SVG progress circle math
@@ -305,10 +308,12 @@ export const TodayView: React.FC<TodayViewProps> = ({
                 <p className="text-2xl font-semibold tabular-nums text-[#1C2420]">
                   {entries.length}
                 </p>
-                <p className="text-xs text-[#5A655E] mt-0.5">
-                  {todayJournalCount > 0
-                    ? `${todayJournalCount} written today`
-                    : 'saved thoughts'}
+                <p className="text-xs text-[#5A655E] mt-0.5 tabular-nums">
+                  {openPrayerCount > 0
+                    ? `${openPrayerCount} open ${openPrayerCount === 1 ? 'prayer' : 'prayers'}`
+                    : todayJournalCount > 0
+                      ? `${todayJournalCount} written today`
+                      : 'saved thoughts'}
                 </p>
               </div>
               <div className="w-11 h-11 rounded-xl bg-[#EFF2ED] flex items-center justify-center shrink-0">

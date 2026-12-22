@@ -25,12 +25,22 @@ export function useEsvPassages(
     getCachedEsvPassages() ? 'ready' : 'idle',
   );
   const [error, setError] = useState<string | null>(null);
-  const attemptedCustomIds = useRef<Set<string>>(new Set());
+  const isMountedRef = useRef(true);
+  const inFlightCustomKeys = useRef<Set<string>>(new Set());
+  const failedCustomKeys = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const load = useCallback(async (force = false) => {
     setStatus('loading');
     setError(null);
     const result = await fetchLiveEsvPassages(force);
+    if (!isMountedRef.current) return;
     if (result.status === 'ready') {
       setPassages((prev) => ({ ...prev, ...result.passages }));
     }
@@ -45,36 +55,49 @@ export function useEsvPassages(
   }, [bibleVersion, load, status]);
 
   // Fetch live ESV® text for any custom verses added by the user (memory only)
+  // without cancelling/dropping in-flight results on Firestore snapshot updates.
   useEffect(() => {
     if (bibleVersion !== 'ESV' || status !== 'ready') return;
-    const pending = customVerses.filter(
-      (v) => v.isCustom && !passages[v.id] && !attemptedCustomIds.current.has(v.id),
-    );
+    const pending = customVerses.filter((v) => {
+      const key = `${v.id}:${v.reference}`;
+      return (
+        v.isCustom &&
+        Boolean(v.reference?.trim()) &&
+        !passages[v.id] &&
+        !inFlightCustomKeys.current.has(key) &&
+        !failedCustomKeys.current.has(key)
+      );
+    });
     if (pending.length === 0) return;
 
-    pending.forEach((v) => attemptedCustomIds.current.add(v.id));
-    let cancelled = false;
+    pending.forEach((v) => inFlightCustomKeys.current.add(`${v.id}:${v.reference}`));
 
     void (async () => {
       const additions: Record<string, string> = {};
       for (const verse of pending) {
-        const res = await lookupLiveEsvReference(verse.reference);
-        if (res.ok) {
-          additions[verse.id] = res.text;
+        const key = `${verse.id}:${verse.reference}`;
+        try {
+          const res = await lookupLiveEsvReference(verse.reference);
+          if (res.ok && res.text.trim()) {
+            additions[verse.id] = res.text.trim();
+          } else {
+            failedCustomKeys.current.add(key);
+          }
+        } catch {
+          failedCustomKeys.current.add(key);
+        } finally {
+          inFlightCustomKeys.current.delete(key);
         }
       }
-      if (!cancelled && Object.keys(additions).length > 0) {
+      if (isMountedRef.current && Object.keys(additions).length > 0) {
         setPassages((prev) => ({ ...prev, ...additions }));
       }
     })();
-
-    return () => {
-      cancelled = true;
-    };
   }, [bibleVersion, customVerses, passages, status]);
 
   const retry = useCallback(async () => {
-    attemptedCustomIds.current.clear();
+    failedCustomKeys.current.clear();
+    inFlightCustomKeys.current.clear();
     await load(true);
   }, [load]);
 

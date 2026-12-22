@@ -8,6 +8,7 @@ import {
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   limit,
@@ -26,8 +27,10 @@ import {
   type BibleVersion,
   type CustomVerseInput,
   type JournalEntry,
+  type JournalEntryType,
   type PraiseTheme,
   type PraiseVerse,
+  type PrayerStatus,
   type UserSettings,
 } from '../types';
 import { createDefaultSettings, getLocalDateKey } from '../utils/schedule';
@@ -441,6 +444,23 @@ export function useSanctuaryStore() {
           const data = d.data();
           const createdTs = data.createdAt instanceof Timestamp ? data.createdAt.toMillis() : Date.now();
           const updatedTs = data.updatedAt instanceof Timestamp ? data.updatedAt.toMillis() : createdTs;
+          const entryType: JournalEntryType =
+            data.entryType === 'prayer' ? 'prayer' : 'praise';
+          const prayerStatus: PrayerStatus | undefined =
+            entryType === 'prayer'
+              ? data.prayerStatus === 'answered'
+                ? 'answered'
+                : 'open'
+              : undefined;
+          const answeredNote =
+            typeof data.answeredNote === 'string' && data.answeredNote.trim().length > 0
+              ? data.answeredNote
+              : undefined;
+          const answeredDateKey =
+            typeof data.answeredDateKey === 'string' &&
+            /^\d{4}-\d{2}-\d{2}$/.test(data.answeredDateKey)
+              ? data.answeredDateKey
+              : undefined;
           return {
             id: d.id,
             dateKey: String(data.dateKey || todayKey),
@@ -450,6 +470,10 @@ export function useSanctuaryStore() {
             prompt: String(data.prompt || ''),
             content: String(data.content || ''),
             theme: sanitizeTheme(String(data.theme || 'Gratitude')),
+            entryType,
+            prayerStatus,
+            answeredNote,
+            answeredDateKey,
             createdAtMs: createdTs,
             updatedAtMs: updatedTs,
           };
@@ -639,10 +663,12 @@ export function useSanctuaryStore() {
       prompt: string;
       content: string;
       theme: PraiseTheme;
+      entryType?: JournalEntryType;
     }) => {
       const trimmedContent = input.content.trim().slice(0, 4000);
       if (!trimmedContent) return;
 
+      const entryType: JournalEntryType = input.entryType === 'prayer' ? 'prayer' : 'praise';
       const nowMs = Date.now();
       const entryId = `entry_${nowMs}_${Math.random().toString(36).slice(2, 7)}`;
       const newEntry: JournalEntry = {
@@ -658,6 +684,8 @@ export function useSanctuaryStore() {
           'Give thanks to God in this quiet moment.',
         content: trimmedContent,
         theme: sanitizeTheme(input.theme),
+        entryType,
+        ...(entryType === 'prayer' ? { prayerStatus: 'open' as PrayerStatus } : {}),
         createdAtMs: nowMs,
         updatedAtMs: nowMs,
       };
@@ -682,6 +710,8 @@ export function useSanctuaryStore() {
           prompt: newEntry.prompt,
           content: newEntry.content,
           theme: newEntry.theme,
+          entryType: newEntry.entryType,
+          ...(entryType === 'prayer' ? { prayerStatus: 'open' } : {}),
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
@@ -693,31 +723,95 @@ export function useSanctuaryStore() {
   );
 
   const updateJournalEntry = useCallback(
-    async (entryId: string, updates: { content: string; theme: PraiseTheme }) => {
-      const trimmed = updates.content.trim().slice(0, 4000);
-      if (!trimmed) return;
-
-      const safeTheme = sanitizeTheme(updates.theme);
+    async (
+      entryId: string,
+      updates: {
+        content?: string;
+        theme?: PraiseTheme;
+        entryType?: JournalEntryType;
+        prayerStatus?: PrayerStatus | null;
+        answeredNote?: string | null;
+        answeredDateKey?: string | null;
+      },
+    ) => {
       const uid = user?.uid;
+      const cleanedContent =
+        updates.content !== undefined ? updates.content.trim().slice(0, 4000) : undefined;
+      if (updates.content !== undefined && !cleanedContent) return;
+
+      const safeTheme =
+        updates.theme !== undefined ? sanitizeTheme(updates.theme) : undefined;
+      const cleanedNote =
+        typeof updates.answeredNote === 'string'
+          ? updates.answeredNote.trim().slice(0, 2000)
+          : updates.answeredNote;
+      const validAnsweredDate =
+        typeof updates.answeredDateKey === 'string' &&
+        /^\d{4}-\d{2}-\d{2}$/.test(updates.answeredDateKey)
+          ? updates.answeredDateKey
+          : updates.answeredDateKey === null
+            ? null
+            : undefined;
+
+      // Optimistic local update
+      setEntries((prev) =>
+        prev.map((e) => {
+          if (e.id !== entryId) return e;
+          const next: JournalEntry = {
+            ...e,
+            ...(cleanedContent !== undefined ? { content: cleanedContent } : {}),
+            ...(safeTheme !== undefined ? { theme: safeTheme } : {}),
+            ...(updates.entryType !== undefined ? { entryType: updates.entryType } : {}),
+            updatedAtMs: Date.now(),
+          };
+          if (updates.prayerStatus === null) {
+            delete next.prayerStatus;
+          } else if (updates.prayerStatus !== undefined) {
+            next.prayerStatus = updates.prayerStatus;
+          }
+          if (cleanedNote === null || cleanedNote === '') {
+            delete next.answeredNote;
+          } else if (cleanedNote !== undefined) {
+            next.answeredNote = cleanedNote;
+          }
+          if (validAnsweredDate === null) {
+            delete next.answeredDateKey;
+          } else if (validAnsweredDate !== undefined) {
+            next.answeredDateKey = validAnsweredDate;
+          }
+          return next;
+        }),
+      );
 
       if (!uid) {
-        setEntries((prev) =>
-          prev.map((e) =>
-            e.id === entryId
-              ? { ...e, content: trimmed, theme: safeTheme, updatedAtMs: Date.now() }
-              : e,
-          ),
-        );
         return;
+      }
+
+      const firestoreUpdates: Record<string, unknown> = {
+        updatedAt: serverTimestamp(),
+      };
+      if (cleanedContent !== undefined) firestoreUpdates.content = cleanedContent;
+      if (safeTheme !== undefined) firestoreUpdates.theme = safeTheme;
+      if (updates.entryType !== undefined) firestoreUpdates.entryType = updates.entryType;
+      if (updates.prayerStatus === null) {
+        firestoreUpdates.prayerStatus = deleteField();
+      } else if (updates.prayerStatus !== undefined) {
+        firestoreUpdates.prayerStatus = updates.prayerStatus;
+      }
+      if (cleanedNote === null || cleanedNote === '') {
+        firestoreUpdates.answeredNote = deleteField();
+      } else if (cleanedNote !== undefined) {
+        firestoreUpdates.answeredNote = cleanedNote;
+      }
+      if (validAnsweredDate === null) {
+        firestoreUpdates.answeredDateKey = deleteField();
+      } else if (validAnsweredDate !== undefined) {
+        firestoreUpdates.answeredDateKey = validAnsweredDate;
       }
 
       const path = `users/${uid}/journalEntries/${entryId}`;
       try {
-        await updateDoc(doc(db, path), {
-          content: trimmed,
-          theme: safeTheme,
-          updatedAt: serverTimestamp(),
-        });
+        await updateDoc(doc(db, path), firestoreUpdates);
       } catch (err) {
         handleFirestoreError(err, OperationType.UPDATE, path);
       }

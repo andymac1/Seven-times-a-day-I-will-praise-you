@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { BookOpen, Clock, Sun, User as UserIcon } from 'lucide-react';
+import { BrandLogo } from './components/BrandLogo';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { JournalView } from './components/JournalView';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -194,7 +195,8 @@ function SanctuaryApp() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[#F7F8F6] flex items-center justify-center p-6">
+      <div className="min-h-screen bg-[#F7F8F6] flex flex-col items-center justify-center gap-4 p-6">
+        <BrandLogo size={52} />
         <p className="font-scripture text-2xl text-[#5A655E]">
           Seven times a day I will praise you
         </p>
@@ -224,9 +226,10 @@ function SanctuaryApp() {
           <button
             type="button"
             onClick={() => setActiveTab('today')}
-            className="font-scripture text-lg sm:text-xl font-semibold tracking-tight text-[#1C2420] whitespace-nowrap truncate text-left"
+            className="inline-flex items-center gap-2.5 min-w-0 font-scripture text-lg sm:text-xl font-semibold tracking-tight text-[#1C2420] whitespace-nowrap truncate text-left"
           >
-            Seven times a day I will praise you
+            <BrandLogo size={28} />
+            <span className="truncate">Seven times a day I will praise you</span>
           </button>
 
           {/* Zone 2: Clean Desktop Navigation Links */}
@@ -371,7 +374,10 @@ function SanctuaryApp() {
       {/* Desktop Quiet Footer */}
       <footer className="hidden lg:block border-t border-[#E3E6E0] py-6">
         <div className="max-w-6xl mx-auto px-8 flex items-center justify-between text-xs text-[#5A655E]">
-          <span>Psalm 119:164 · Seven times a day I will praise you</span>
+          <span className="inline-flex items-center gap-2">
+            <BrandLogo size={18} />
+            <span>Psalm 119:164 · Seven times a day I will praise you</span>
+          </span>
           <span>
             {user?.email
               ? `Signed in as ${user.email} · ${entries.length} reflections`

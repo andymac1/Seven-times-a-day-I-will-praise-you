@@ -132,6 +132,29 @@
           "description": "Reflection theme category.",
           "enum": ["Gratitude", "Provision", "Creation", "Peace", "Strength", "Mercy", "Judgment"]
         },
+        "entryType": {
+          "type": "string",
+          "description": "Whether the entry is a praise note or a prayer request.",
+          "enum": ["praise", "prayer"]
+        },
+        "prayerStatus": {
+          "type": "string",
+          "description": "Follow-up status for prayer request entries.",
+          "enum": ["open", "answered"]
+        },
+        "answeredNote": {
+          "type": "string",
+          "description": "Optional praise follow-up note describing how the prayer was answered.",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "answeredDateKey": {
+          "type": "string",
+          "description": "Local calendar date (YYYY-MM-DD) when the prayer was marked answered.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",

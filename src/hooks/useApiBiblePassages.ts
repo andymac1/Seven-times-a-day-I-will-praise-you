@@ -35,7 +35,16 @@ export function useApiBiblePassages(
   customVerses: PraiseVerse[] = [],
 ): ApiBiblePassagesState {
   const [buckets, setBuckets] = useState<Partial<Record<ApiBibleVersion, VersionBucket>>>({});
-  const attemptedCustomKeys = useRef<Set<string>>(new Set());
+  const isMountedRef = useRef(true);
+  const inFlightCustomKeys = useRef<Set<string>>(new Set());
+  const failedCustomKeys = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const activeApiVersion: ApiBibleVersion | null = isApiBibleVersion(bibleVersion)
     ? bibleVersion
@@ -57,6 +66,8 @@ export function useApiBiblePassages(
     }));
 
     const result = await fetchLiveApiBiblePassages(version, force);
+    if (!isMountedRef.current) return;
+
     if (result.status === 'ready') {
       setBuckets((prev) => ({
         ...prev,
@@ -89,50 +100,82 @@ export function useApiBiblePassages(
 
   useEffect(() => {
     if (!activeApiVersion || activeBucket.status !== 'ready') return;
+
     const missing = customVerses.filter((v) => {
-      const key = `${activeApiVersion}:${v.id}`;
-      return !activeBucket.passages[v.id] && !attemptedCustomKeys.current.has(key);
+      const key = `${activeApiVersion}:${v.id}:${v.reference}`;
+      return (
+        Boolean(v.reference?.trim()) &&
+        !activeBucket.passages[v.id] &&
+        !inFlightCustomKeys.current.has(key) &&
+        !failedCustomKeys.current.has(key)
+      );
     });
     if (missing.length === 0) return;
 
-    missing.forEach((v) => attemptedCustomKeys.current.add(`${activeApiVersion}:${v.id}`));
-    let cancelled = false;
+    missing.forEach((v) =>
+      inFlightCustomKeys.current.add(`${activeApiVersion}:${v.id}:${v.reference}`),
+    );
 
-    void Promise.all(
-      missing.map(async (v) => {
-        const res = await lookupLiveApiBibleReference(activeApiVersion, v.reference);
-        return res.ok ? { id: v.id, text: res.text } : null;
-      }),
-    ).then((items) => {
-      if (cancelled) return;
-      const updates: Record<string, string> = {};
-      for (const item of items) {
-        if (item) updates[item.id] = item.text;
-      }
-      if (Object.keys(updates).length > 0) {
-        setBuckets((prev) => {
-          const existing = prev[activeApiVersion] ?? EMPTY_BUCKET;
-          return {
-            ...prev,
-            [activeApiVersion]: {
-              ...existing,
-              passages: { ...existing.passages, ...updates },
-            },
-          };
-        });
-      }
-    });
+    const version = activeApiVersion;
 
-    return () => {
-      cancelled = true;
-    };
+    // Fetch in small batches to avoid tripping API.Bible rate limits, and never
+    // cancel/discard in-flight results just because Firestore onSnapshot emitted a
+    // new customVerses array reference while the request was pending.
+    void (async () => {
+      const batchSize = 3;
+      for (let i = 0; i < missing.length; i += batchSize) {
+        const slice = missing.slice(i, i + batchSize);
+        const results = await Promise.all(
+          slice.map(async (v) => {
+            const key = `${version}:${v.id}:${v.reference}`;
+            try {
+              const res = await lookupLiveApiBibleReference(version, v.reference);
+              if (res.ok && res.text.trim()) {
+                return { id: v.id, key, text: res.text.trim() };
+              }
+              failedCustomKeys.current.add(key);
+              return null;
+            } catch {
+              failedCustomKeys.current.add(key);
+              return null;
+            } finally {
+              inFlightCustomKeys.current.delete(key);
+            }
+          }),
+        );
+
+        if (!isMountedRef.current) return;
+
+        const updates: Record<string, string> = {};
+        for (const item of results) {
+          if (item) updates[item.id] = item.text;
+        }
+        if (Object.keys(updates).length > 0) {
+          setBuckets((prev) => {
+            const existing = prev[version] ?? EMPTY_BUCKET;
+            return {
+              ...prev,
+              [version]: {
+                ...existing,
+                passages: { ...existing.passages, ...updates },
+              },
+            };
+          });
+        }
+      }
+    })();
   }, [activeApiVersion, activeBucket.passages, activeBucket.status, customVerses]);
 
   const retry = useCallback(async () => {
     if (!activeApiVersion) return;
-    for (const key of Array.from(attemptedCustomKeys.current)) {
+    for (const key of Array.from(failedCustomKeys.current)) {
       if (key.startsWith(`${activeApiVersion}:`)) {
-        attemptedCustomKeys.current.delete(key);
+        failedCustomKeys.current.delete(key);
+      }
+    }
+    for (const key of Array.from(inFlightCustomKeys.current)) {
+      if (key.startsWith(`${activeApiVersion}:`)) {
+        inFlightCustomKeys.current.delete(key);
       }
     }
     await load(activeApiVersion, true);

@@ -126,7 +126,12 @@ const BOOK_TO_USFM: Record<string, string> = {
 };
 
 export function toUsfmPassageId(rawRef: string): string | null {
-  const cleaned = rawRef.trim().replace(/[–—]/g, '-').replace(/\s+/g, ' ');
+  const cleaned = rawRef
+    .trim()
+    .replace(/[–—]/g, '-')
+    .replace(/\.(\s)/g, '$1')
+    .replace(/^([1-3])([A-Za-z])/, '$1 $2')
+    .replace(/\s+/g, ' ');
   const match = cleaned.match(/^([1-3]?\s*[A-Za-z][A-Za-z\s]*?)\s+(\d+)(?::(\d+))?(?:\s*-\s*(?:(\d+):)?(\d+))?$/);
   if (!match) return null;
 
@@ -145,6 +150,36 @@ export function toUsfmPassageId(rawRef: string): string | null {
   const startId = `${bookCode}.${startChap}.${startVerse}`;
   if (!endVerse) return startId;
   return `${startId}-${bookCode}.${endChap}.${endVerse}`;
+}
+
+export function toUsfmPassageIds(rawRef: string): string[] {
+  const single = toUsfmPassageId(rawRef);
+  if (single) return [single];
+
+  const cleaned = rawRef
+    .trim()
+    .replace(/[–—]/g, '-')
+    .replace(/\.(\s)/g, '$1')
+    .replace(/^([1-3])([A-Za-z])/, '$1 $2')
+    .replace(/\s+/g, ' ');
+  const headerMatch = cleaned.match(/^([1-3]?\s*[A-Za-z][A-Za-z\s]*?)\s+(\d+):(.+)$/);
+  if (!headerMatch) return [];
+
+  const bookName = headerMatch[1].trim();
+  const baseChapter = headerMatch[2];
+  const segments = headerMatch[3].split(',').map((s) => s.trim()).filter(Boolean);
+  if (segments.length <= 1 || segments.length > 6) return [];
+
+  const ids: string[] = [];
+  for (const seg of segments) {
+    const segRef = seg.includes(':')
+      ? `${bookName} ${seg}`
+      : `${bookName} ${baseChapter}:${seg}`;
+    const usfm = toUsfmPassageId(segRef);
+    if (!usfm) return [];
+    ids.push(usfm);
+  }
+  return ids;
 }
 
 function cleanApiBibleText(raw: string): string {
@@ -448,8 +483,8 @@ export async function lookupApiBiblePassage(
   | { ok: true; reference: string; text: string; copyright: string }
   | { ok: false; status: number; error: string }
 > {
-  const usfm = toUsfmPassageId(reference);
-  if (!usfm) {
+  const usfmIds = toUsfmPassageIds(reference);
+  if (usfmIds.length === 0) {
     return {
       ok: false,
       status: 400,
@@ -457,7 +492,7 @@ export async function lookupApiBiblePassage(
     };
   }
 
-  const cacheKey = `${version}:${usfm}`;
+  const cacheKey = `${version}:${usfmIds.join(',')}`;
   const now = Date.now();
   const cached = lookupCache.get(cacheKey);
   if (cached && now - cached.cachedAt < PASSAGE_TTL_MS) {
@@ -472,10 +507,24 @@ export async function lookupApiBiblePassage(
   const metaRes = await resolveBibleMeta(apiKey, version, overrides);
   if (!metaRes.ok) return metaRes;
 
-  const result = await fetchSingleUsfmPassage(apiKey, metaRes.meta.id, usfm);
-  if (!result.ok) return result;
+  const texts: string[] = [];
+  let canonicalRef = reference.trim();
+  let copyright = metaRes.meta.copyright;
 
-  if (result.text.length > 1500) {
+  for (let i = 0; i < usfmIds.length; i++) {
+    const result = await fetchSingleUsfmPassage(apiKey, metaRes.meta.id, usfmIds[i]);
+    if (!result.ok) return result;
+    texts.push(result.text);
+    if (i === 0 && usfmIds.length === 1) {
+      canonicalRef = result.reference;
+    }
+    if (result.copyright) {
+      copyright = result.copyright;
+    }
+  }
+
+  const combinedText = texts.join(' ... ');
+  if (combinedText.length > 1800) {
     return {
       ok: false,
       status: 400,
@@ -483,17 +532,16 @@ export async function lookupApiBiblePassage(
     };
   }
 
-  const copyright = result.copyright || metaRes.meta.copyright;
   if (lookupCache.size >= MAX_LOOKUP_CACHE) {
     const oldestKey = lookupCache.keys().next().value;
     if (oldestKey !== undefined) lookupCache.delete(oldestKey);
   }
   lookupCache.set(cacheKey, {
-    reference: result.reference,
-    text: result.text,
+    reference: canonicalRef,
+    text: combinedText,
     copyright,
     cachedAt: now,
   });
 
-  return { ok: true, reference: result.reference, text: result.text, copyright };
+  return { ok: true, reference: canonicalRef, text: combinedText, copyright };
 }

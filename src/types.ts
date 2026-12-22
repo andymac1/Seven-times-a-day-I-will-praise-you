@@ -102,6 +102,9 @@ export interface UserSettings {
   hiddenVerseIds?: string[];
 }
 
+export type JournalEntryType = 'praise' | 'prayer';
+export type PrayerStatus = 'open' | 'answered';
+
 export interface JournalEntry {
   id: string;
   dateKey: string;
@@ -111,6 +114,10 @@ export interface JournalEntry {
   prompt: string;
   content: string;
   theme: PraiseTheme;
+  entryType?: JournalEntryType;
+  prayerStatus?: PrayerStatus;
+  answeredNote?: string;
+  answeredDateKey?: string;
   createdAtMs: number;
   updatedAtMs: number;
 }

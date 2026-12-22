@@ -15,6 +15,6 @@ database_id = "d7b6f00e-4e4c-4de4-9a9b-cc182a6a4829"
 
 [vars]
 # Live app origin for CORS (no trailing slash)
-ALLOWED_ORIGINS = "https://seven-times-praise.andrewt834.workers.dev"
+ALLOWED_ORIGINS = "https://seventimes.net,https://www.seventimes.net,https://seven-times-praise.andrewt834.workers.dev"
 # Contact URI required by Web Push (mailto: or https://)
 VAPID_SUBJECT = "mailto:andrewt834@gmail.com"

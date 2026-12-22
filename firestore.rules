@@ -85,7 +85,8 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'uid', 'entryId', 'dateKey', 'slotIndex',
           'verseRef', 'verseText', 'prompt', 'content',
-          'theme', 'createdAt', 'updatedAt'
+          'theme', 'entryType', 'prayerStatus', 'answeredNote',
+          'answeredDateKey', 'createdAt', 'updatedAt'
         ])
         && data.uid is string
         && data.uid == userId
@@ -110,6 +111,10 @@ service cloud.firestore {
         && data.content.size() <= 4000
         && data.theme is string
         && data.theme in ['Gratitude', 'Provision', 'Creation', 'Peace', 'Strength', 'Mercy', 'Judgment']
+        && (!('entryType' in data) || (data.entryType is string && data.entryType in ['praise', 'prayer']))
+        && (!('prayerStatus' in data) || (data.prayerStatus is string && data.prayerStatus in ['open', 'answered']))
+        && (!('answeredNote' in data) || (data.answeredNote is string && data.answeredNote.size() <= 2000))
+        && (!('answeredDateKey' in data) || isValidDateKey(data.answeredDateKey))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp
         && data.updatedAt == request.time;
@@ -221,7 +226,8 @@ service cloud.firestore {
           && incoming().dateKey == existing().dateKey
           && incoming().createdAt == existing().createdAt
           && incoming().diff(existing()).affectedKeys().hasOnly([
-            'content', 'theme', 'verseRef', 'verseText', 'prompt', 'slotIndex', 'updatedAt'
+            'content', 'theme', 'verseRef', 'verseText', 'prompt', 'slotIndex',
+            'entryType', 'prayerStatus', 'answeredNote', 'answeredDateKey', 'updatedAt'
           ]);
         allow delete: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
       }
