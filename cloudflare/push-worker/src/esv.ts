@@ -1,7 +1,7 @@
 // Server-side proxy helper for Crossway's official ESV® API (non-commercial use).
 // No copyrighted Scripture text is stored in this repository; passages are fetched
 // live using the server-side ESV_API_KEY secret and strictly limited to the app's
-// 28 curated praise passages (~40 verses total, well within Crossway's 500-verse limit).
+// 31 curated praise passages (~45 verses total, well within Crossway's 500-verse limit).
 
 export const ESV_COPYRIGHT_NOTICE =
   'Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.';
@@ -40,12 +40,15 @@ export const ESV_PASSAGE_ALLOWLIST: EsvPassageEntry[] = [
   { id: 'ps-4-8', queries: ['Psalm 4:8'] },
   { id: 'isa-25-1', queries: ['Isaiah 25:1'] },
   { id: 'ps-95-1-2', queries: ['Psalm 95:1-2'] },
+  { id: 'ps-9-7-8', queries: ['Psalm 9:7-8'] },
+  { id: 'ps-119-137', queries: ['Psalm 119:137'] },
+  { id: 'ps-89-14', queries: ['Psalm 89:14'] },
 ];
 
 const ALLOWLIST_ID_SET = new Set(ESV_PASSAGE_ALLOWLIST.map((entry) => entry.id));
 
 // Short-lived in-memory cache per Worker isolate (respects Crossway rate limits
-// and keeps at most 28 short praise passages in memory).
+// and keeps at most 31 short praise passages in memory).
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 let cachedPassages: Record<string, string> | null = null;
 let cachedAtMs = 0;

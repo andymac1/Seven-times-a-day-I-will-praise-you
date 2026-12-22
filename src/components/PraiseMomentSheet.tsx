@@ -8,6 +8,7 @@ import {
   type PraiseTheme,
   type PraiseVerse,
 } from '../types';
+import { isApiBibleVersion } from '../utils/apiBible';
 import { formatTime12h, getLocalDateKey, getWatchLabel } from '../utils/schedule';
 
 interface PraiseMomentSheetProps {
@@ -17,6 +18,7 @@ interface PraiseMomentSheetProps {
   totalSlots: number;
   bibleVersion: BibleVersion;
   esvPassages: Record<string, string>;
+  liveCopyright?: string;
   libraryVerses: PraiseVerse[];
   initialVerse?: PraiseVerse;
   isAlreadyCompleted: boolean;
@@ -41,6 +43,7 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
   totalSlots,
   bibleVersion,
   esvPassages,
+  liveCopyright,
   libraryVerses,
   initialVerse,
   isAlreadyCompleted,
@@ -227,9 +230,10 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
                 Another verse
               </button>
             </div>
-            {displayedVersion === 'ESV' && (
+            {(displayedVersion === 'ESV' ||
+              (isApiBibleVersion(displayedVersion) && Boolean(liveCopyright))) && (
               <p className="text-[11px] leading-relaxed text-[#6E7972]">
-                {ESV_COPYRIGHT_NOTICE}
+                {displayedVersion === 'ESV' ? ESV_COPYRIGHT_NOTICE : liveCopyright}
               </p>
             )}
           </div>

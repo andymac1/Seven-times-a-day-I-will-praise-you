@@ -1,4 +1,4 @@
-import type { UserSettings } from '../types';
+import type { PraiseVerse, UserSettings } from '../types';
 
 export interface SerializedPushSubscription {
   endpoint: string;
@@ -96,9 +96,20 @@ export async function fetchVapidPublicKey(): Promise<string> {
   return data.publicKey;
 }
 
+function serializeCustomVersesForPush(customVerses: PraiseVerse[]) {
+  return customVerses.slice(0, 50).map((v) => ({
+    id: v.id,
+    reference: v.reference.slice(0, 80),
+    text: v.text.slice(0, 600),
+    kjvText: (v.kjvText ?? '').slice(0, 600),
+    timeOfDay: v.timeOfDay,
+  }));
+}
+
 export async function registerPushWithWorker(
   sub: SerializedPushSubscription,
   settings: UserSettings,
+  customVerses: PraiseVerse[] = [],
 ): Promise<void> {
   const base = getPushApiBaseUrl();
   const resp = await fetch(`${base}/api/subscribe`, {
@@ -111,6 +122,9 @@ export async function registerPushWithWorker(
       timezone: getDeviceTimeZone(),
       times: settings.times,
       enabledSlots: settings.enabledSlots,
+      bibleVersion: settings.bibleVersion ?? 'WEB',
+      hiddenVerseIds: settings.hiddenVerseIds ?? [],
+      customVerses: serializeCustomVersesForPush(customVerses),
     }),
   });
   if (!resp.ok) {
@@ -122,6 +136,7 @@ export async function registerPushWithWorker(
 export async function syncPushScheduleWithWorker(
   sub: SerializedPushSubscription,
   settings: UserSettings,
+  customVerses: PraiseVerse[] = [],
 ): Promise<boolean> {
   const base = getPushApiBaseUrl();
   const resp = await fetch(`${base}/api/subscription`, {
@@ -133,10 +148,13 @@ export async function syncPushScheduleWithWorker(
       timezone: getDeviceTimeZone(),
       times: settings.times,
       enabledSlots: settings.enabledSlots,
+      bibleVersion: settings.bibleVersion ?? 'WEB',
+      hiddenVerseIds: settings.hiddenVerseIds ?? [],
+      customVerses: serializeCustomVersesForPush(customVerses),
     }),
   });
   if (resp.status === 404) {
-    await registerPushWithWorker(sub, settings);
+    await registerPushWithWorker(sub, settings, customVerses);
     return true;
   }
   if (!resp.ok) {

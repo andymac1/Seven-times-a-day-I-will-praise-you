@@ -8,6 +8,7 @@ import {
   type PraiseVerse,
   type UserSettings,
 } from '../types';
+import { isApiBibleVersion } from '../utils/apiBible';
 import {
   formatDateDisplay,
   formatMinutesUntil,
@@ -24,6 +25,7 @@ interface TodayViewProps {
   todayKey: string;
   settings: UserSettings;
   esvPassages: Record<string, string>;
+  liveCopyright?: string;
   libraryVerses: PraiseVerse[];
   completedToday: number[];
   entries: JournalEntry[];
@@ -40,6 +42,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
   todayKey,
   settings,
   esvPassages,
+  liveCopyright,
   libraryVerses,
   completedToday,
   entries,
@@ -225,9 +228,10 @@ export const TodayView: React.FC<TodayViewProps> = ({
                   {featuredVerse.prompt}
                 </p>
 
-                {displayedFeaturedVersion === 'ESV' && (
+                {(displayedFeaturedVersion === 'ESV' ||
+                  (isApiBibleVersion(displayedFeaturedVersion) && Boolean(liveCopyright))) && (
                   <p className="text-[11px] leading-relaxed text-[#6E7972]">
-                    {ESV_COPYRIGHT_NOTICE}
+                    {displayedFeaturedVersion === 'ESV' ? ESV_COPYRIGHT_NOTICE : liveCopyright}
                   </p>
                 )}
               </div>

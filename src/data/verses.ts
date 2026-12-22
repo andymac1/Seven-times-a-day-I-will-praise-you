@@ -227,11 +227,35 @@ export const PRAISE_VERSES: PraiseVerse[] = [
     theme: 'Strength',
     timeOfDay: 'any',
   },
+  {
+    id: 'ps-9-7-8',
+    reference: 'Psalm 9:7–8',
+    text: 'But Yahweh reigns forever. He has prepared his throne for judgment. He will judge the world in righteousness. He will administer judgment to the peoples in uprightness.',
+    prompt: 'How does knowing God judges all things righteously steady your heart today?',
+    theme: 'Judgment',
+    timeOfDay: 'any',
+  },
+  {
+    id: 'ps-119-137',
+    reference: 'Psalm 119:137',
+    text: 'You are righteous, Yahweh. Your judgments are upright.',
+    prompt: 'Where have you seen the goodness and fairness of God’s ways in your life recently?',
+    theme: 'Judgment',
+    timeOfDay: 'midday',
+  },
+  {
+    id: 'ps-89-14',
+    reference: 'Psalm 89:14',
+    text: 'Righteousness and justice are the foundation of your throne. Loving kindness and truth go before your face.',
+    prompt: 'Praise God for holding perfect justice and steadfast mercy together as one.',
+    theme: 'Judgment',
+    timeOfDay: 'evening',
+  },
 ];
 
 const VERSE_TRANSLATIONS: Record<
   string,
-  Record<Exclude<BibleVersion, 'WEB' | 'ESV'>, string>
+  Record<Exclude<BibleVersion, 'WEB' | 'ESV' | 'NASB' | 'NKJV' | 'NIV'>, string>
 > = {
   'ps-119-164': {
     KJV: 'Seven times a day do I praise thee because of thy righteous judgments.',
@@ -317,6 +341,15 @@ const VERSE_TRANSLATIONS: Record<
   'ps-95-1-2': {
     KJV: 'O come, let us sing unto the LORD: let us make a joyful noise to the rock of our salvation. Let us come before his presence with thanksgiving, and make a joyful noise unto him with psalms.',
   },
+  'ps-9-7-8': {
+    KJV: 'But the LORD shall endure for ever: he hath prepared his throne for judgment. And he shall judge the world in righteousness, he shall minister judgment to the people in uprightness.',
+  },
+  'ps-119-137': {
+    KJV: 'Righteous art thou, O LORD, and upright are thy judgments.',
+  },
+  'ps-89-14': {
+    KJV: 'Justice and judgment are the habitation of thy throne: mercy and truth shall go before thy face.',
+  },
 };
 
 export function getVerseInVersion(
@@ -338,12 +371,17 @@ export function getVerseInVersion(
   if (version === 'WEB') {
     return { ...base, version: 'WEB' };
   }
-  if (version === 'ESV') {
+  if (
+    version === 'ESV' ||
+    version === 'NASB' ||
+    version === 'NKJV' ||
+    version === 'NIV'
+  ) {
     const liveText = esvPassages?.[base.id]?.trim();
     if (liveText) {
-      return { ...base, text: liveText, version: 'ESV' };
+      return { ...base, text: liveText, version };
     }
-    // Never mislabel fallback public-domain text as ESV® while live text is unavailable
+    // Never mislabel fallback public-domain text as a copyrighted translation while live text is unavailable
     return { ...base, version: 'WEB' };
   }
   if (base.isCustom) {

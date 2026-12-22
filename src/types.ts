@@ -4,7 +4,8 @@ export type PraiseTheme =
   | 'Creation'
   | 'Peace'
   | 'Strength'
-  | 'Mercy';
+  | 'Mercy'
+  | 'Judgment';
 
 export const PRAISE_THEMES: PraiseTheme[] = [
   'Gratitude',
@@ -13,9 +14,10 @@ export const PRAISE_THEMES: PraiseTheme[] = [
   'Peace',
   'Strength',
   'Mercy',
+  'Judgment',
 ];
 
-export type BibleVersion = 'WEB' | 'KJV' | 'ESV';
+export type BibleVersion = 'WEB' | 'KJV' | 'ESV' | 'NASB' | 'NKJV' | 'NIV';
 
 export const ESV_COPYRIGHT_NOTICE =
   'Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.';
@@ -45,6 +47,24 @@ export const BIBLE_VERSIONS: BibleVersionInfo[] = [
     label: 'ESV®',
     fullName: 'English Standard Version',
     description: 'Live via ESV® API · © 2001 Crossway',
+  },
+  {
+    id: 'NASB',
+    label: 'NASB',
+    fullName: 'New American Standard Bible',
+    description: 'Live via API.Bible',
+  },
+  {
+    id: 'NKJV',
+    label: 'NKJV',
+    fullName: 'New King James Version',
+    description: 'Live via API.Bible',
+  },
+  {
+    id: 'NIV',
+    label: 'NIV',
+    fullName: 'New International Version',
+    description: 'Live via API.Bible',
   },
 ];
 

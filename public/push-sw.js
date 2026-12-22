@@ -58,6 +58,7 @@ self.addEventListener('notificationclick', (event) => {
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
       for (const client of windowClients) {
         if (client.url && client.url.startsWith(self.location.origin) && 'focus' in client) {
+          client.postMessage({ type: 'OPEN_PRAISE_WATCH', url: targetUrl });
           return client.focus();
         }
       }

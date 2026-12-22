@@ -69,7 +69,7 @@ service cloud.firestore {
         && data.enabledSlots[0] is bool
         && data.notificationsEnabled is bool
         && data.chimeEnabled is bool
-        && (!('bibleVersion' in data) || (data.bibleVersion is string && data.bibleVersion in ['WEB', 'KJV', 'ESV']))
+        && (!('bibleVersion' in data) || (data.bibleVersion is string && data.bibleVersion in ['WEB', 'KJV', 'ESV', 'NASB', 'NKJV', 'NIV']))
         && (!('hiddenVerseIds' in data) || (data.hiddenVerseIds is list && data.hiddenVerseIds.size() <= 40 && (data.hiddenVerseIds.size() == 0 || (data.hiddenVerseIds[0] is string && data.hiddenVerseIds[0].size() >= 1 && data.hiddenVerseIds[0].size() <= 64))))
         && data.updatedAt is timestamp
         && data.updatedAt == request.time;
@@ -109,7 +109,7 @@ service cloud.firestore {
         && data.content.size() >= 1
         && data.content.size() <= 4000
         && data.theme is string
-        && data.theme in ['Gratitude', 'Provision', 'Creation', 'Peace', 'Strength', 'Mercy']
+        && data.theme in ['Gratitude', 'Provision', 'Creation', 'Peace', 'Strength', 'Mercy', 'Judgment']
         && data.createdAt is timestamp
         && data.updatedAt is timestamp
         && data.updatedAt == request.time;
@@ -159,7 +159,7 @@ service cloud.firestore {
         && data.prompt.size() >= 1
         && data.prompt.size() <= 300
         && data.theme is string
-        && data.theme in ['Gratitude', 'Provision', 'Creation', 'Peace', 'Strength', 'Mercy']
+        && data.theme in ['Gratitude', 'Provision', 'Creation', 'Peace', 'Strength', 'Mercy', 'Judgment']
         && data.timeOfDay is string
         && data.timeOfDay in ['morning', 'midday', 'evening', 'any']
         && data.createdAt is timestamp

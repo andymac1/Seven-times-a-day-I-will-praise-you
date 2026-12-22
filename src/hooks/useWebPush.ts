@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { UserSettings } from '../types';
+import type { PraiseVerse, UserSettings } from '../types';
 import {
   fetchVapidPublicKey,
   getDeviceTimeZone,
@@ -24,7 +24,7 @@ export type WebPushStatus =
   | 'ready'
   | 'subscribed';
 
-export function useWebPush(settings: UserSettings) {
+export function useWebPush(settings: UserSettings, customVerses: PraiseVerse[] = []) {
   const [status, setStatus] = useState<WebPushStatus>('checking');
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,13 +82,22 @@ export function useWebPush(settings: UserSettings) {
       tz,
       times: settings.times,
       enabledSlots: settings.enabledSlots,
+      bibleVersion: settings.bibleVersion ?? 'WEB',
+      hiddenVerseIds: settings.hiddenVerseIds ?? [],
+      customVerses: customVerses.map((v) => ({
+        id: v.id,
+        reference: v.reference,
+        text: v.text,
+        kjvText: v.kjvText ?? '',
+        timeOfDay: v.timeOfDay,
+      })),
     });
     if (lastSyncSignatureRef.current === signature) return;
 
     const timer = window.setTimeout(() => {
       const serialized = serializePushSubscription(sub);
       if (!serialized) return;
-      void syncPushScheduleWithWorker(serialized, settings)
+      void syncPushScheduleWithWorker(serialized, settings, customVerses)
         .then((ok) => {
           if (ok) lastSyncSignatureRef.current = signature;
         })
@@ -98,7 +107,7 @@ export function useWebPush(settings: UserSettings) {
     }, 600);
 
     return () => window.clearTimeout(timer);
-  }, [settings, status]);
+  }, [customVerses, settings, status]);
 
   const subscribe = useCallback(async (): Promise<boolean> => {
     setError(null);
@@ -143,12 +152,21 @@ export function useWebPush(settings: UserSettings) {
         throw new Error('Browser did not return valid push encryption keys.');
       }
 
-      await registerPushWithWorker(serialized, settings);
+      await registerPushWithWorker(serialized, settings, customVerses);
       activeSubscriptionRef.current = subscription;
       lastSyncSignatureRef.current = JSON.stringify({
         tz: getDeviceTimeZone(),
         times: settings.times,
         enabledSlots: settings.enabledSlots,
+        bibleVersion: settings.bibleVersion ?? 'WEB',
+        hiddenVerseIds: settings.hiddenVerseIds ?? [],
+        customVerses: customVerses.map((v) => ({
+          id: v.id,
+          reference: v.reference,
+          text: v.text,
+          kjvText: v.kjvText ?? '',
+          timeOfDay: v.timeOfDay,
+        })),
       });
       setStatus('subscribed');
       return true;
@@ -162,7 +180,7 @@ export function useWebPush(settings: UserSettings) {
     } finally {
       setIsBusy(false);
     }
-  }, [settings]);
+  }, [customVerses, settings]);
 
   const unsubscribe = useCallback(async (): Promise<void> => {
     setError(null);

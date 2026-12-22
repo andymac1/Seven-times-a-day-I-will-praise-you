@@ -49,7 +49,7 @@
         "bibleVersion": {
           "type": "string",
           "description": "Preferred Bible translation for the Scripture Praise Library.",
-          "enum": ["WEB", "KJV", "ESV"]
+          "enum": ["WEB", "KJV", "ESV", "NASB", "NKJV", "NIV"]
         },
         "hiddenVerseIds": {
           "type": "array",
@@ -130,7 +130,7 @@
         "theme": {
           "type": "string",
           "description": "Reflection theme category.",
-          "enum": ["Gratitude", "Provision", "Creation", "Peace", "Strength", "Mercy"]
+          "enum": ["Gratitude", "Provision", "Creation", "Peace", "Strength", "Mercy", "Judgment"]
         },
         "createdAt": {
           "type": "string",
@@ -239,7 +239,7 @@
         "theme": {
           "type": "string",
           "description": "Praise theme category.",
-          "enum": ["Gratitude", "Provision", "Creation", "Peace", "Strength", "Mercy"]
+          "enum": ["Gratitude", "Provision", "Creation", "Peace", "Strength", "Mercy", "Judgment"]
         },
         "timeOfDay": {
           "type": "string",

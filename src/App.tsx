@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { BookOpen, Clock, Sun, User as UserIcon } from 'lucide-react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { JournalView } from './components/JournalView';
@@ -10,11 +10,13 @@ import { SettingsView } from './components/SettingsView';
 import { SplashPage } from './components/SplashPage';
 import { TodayView } from './components/TodayView';
 import { getVerseForSlot, PRAISE_VERSES } from './data/verses';
+import { useApiBiblePassages } from './hooks/useApiBiblePassages';
 import { useEsvPassages } from './hooks/useEsvPassages';
 import { useGentleNotifications } from './hooks/useGentleNotifications';
 import { useSanctuaryStore } from './hooks/useSanctuaryStore';
 import { useWebPush } from './hooks/useWebPush';
-import type { AppTab, PraiseVerse } from './types';
+import { ESV_COPYRIGHT_NOTICE, type AppTab, type PraiseVerse } from './types';
+import { isApiBibleVersion } from './utils/apiBible';
 import { getNextUpcomingSlot } from './utils/schedule';
 
 function SanctuaryApp() {
@@ -95,16 +97,88 @@ function SanctuaryApp() {
   }, [customVerses, settings.hiddenVerseIds, versePrompts]);
 
   const esv = useEsvPassages(settings.bibleVersion, customVerses);
+  const apiBible = useApiBiblePassages(settings.bibleVersion, customVerses);
+  const activeLivePassages = isApiBibleVersion(settings.bibleVersion)
+    ? apiBible.passages
+    : esv.passages;
+  const activeLiveCopyright =
+    settings.bibleVersion === 'ESV'
+      ? ESV_COPYRIGHT_NOTICE
+      : isApiBibleVersion(settings.bibleVersion)
+        ? apiBible.copyright
+        : '';
 
   const { permission, requestPermission } = useGentleNotifications(
     settings,
     handleReminderTrigger,
     Boolean(user),
-    esv.passages,
+    activeLivePassages,
     libraryVerses,
   );
 
-  const webPush = useWebPush(settings);
+  const webPush = useWebPush(settings, customVerses);
+
+  const openWatchFromUrl = useCallback(
+    (rawUrl: string) => {
+      try {
+        const parsed = new URL(rawUrl, window.location.origin);
+        const watchParam = parsed.searchParams.get('watch');
+        const dateParam = parsed.searchParams.get('date');
+        if (watchParam === null) return false;
+        const watchIdx = Number.parseInt(watchParam, 10);
+        if (Number.isNaN(watchIdx) || watchIdx < 0 || watchIdx >= settings.times.length) {
+          return false;
+        }
+        const targetDate = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : todayKey;
+        const verse = getVerseForSlot(
+          targetDate,
+          watchIdx,
+          settings.times.length,
+          0,
+          settings.bibleVersion,
+          activeLivePassages,
+          libraryVerses,
+        );
+        setActiveTab('today');
+        setSheetState({
+          isOpen: true,
+          slotIndex: watchIdx,
+          verse,
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [activeLivePassages, libraryVerses, settings.bibleVersion, settings.times.length, todayKey],
+  );
+
+  // Open the exact watch from a cold notification launch (?watch=N&date=YYYY-MM-DD)
+  useEffect(() => {
+    if (!authReady || !user) return;
+    if (!window.location.search.includes('watch=')) return;
+    const opened = openWatchFromUrl(window.location.href);
+    if (opened) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [authReady, openWatchFromUrl, user]);
+
+  // Open the exact watch when tapping a notification while the app is already open
+  useEffect(() => {
+    if (!authReady || !user || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+      return;
+    }
+    const handleMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: unknown; url?: unknown } | null;
+      if (data?.type === 'OPEN_PRAISE_WATCH' && typeof data.url === 'string') {
+        openWatchFromUrl(data.url);
+      }
+    };
+    navigator.serviceWorker.addEventListener('message', handleMessage);
+    return () => {
+      navigator.serviceWorker.removeEventListener('message', handleMessage);
+    };
+  }, [authReady, openWatchFromUrl, user]);
 
   const navItems: { id: AppTab; label: string; icon: React.FC<{ className?: string }> }[] = [
     { id: 'today', label: 'Today', icon: Sun },
@@ -198,7 +272,7 @@ function SanctuaryApp() {
                     settings.times.length,
                     0,
                     settings.bibleVersion,
-                    esv.passages,
+                    activeLivePassages,
                     libraryVerses,
                   ),
                 );
@@ -220,7 +294,8 @@ function SanctuaryApp() {
             isNewUserOnboarding={isNewUserOnboarding}
             todayKey={todayKey}
             settings={settings}
-            esvPassages={esv.passages}
+            esvPassages={activeLivePassages}
+            liveCopyright={activeLiveCopyright}
             libraryVerses={libraryVerses}
             completedToday={completedToday}
             entries={entries}
@@ -243,7 +318,7 @@ function SanctuaryApp() {
                   settings.times.length,
                   0,
                   settings.bibleVersion,
-                  esv.passages,
+                  activeLivePassages,
                   libraryVerses,
                 ),
               )
@@ -256,7 +331,7 @@ function SanctuaryApp() {
         {activeTab === 'schedule' && (
           <ScheduleView
             settings={settings}
-            esvPassages={esv.passages}
+            esvPassages={activeLivePassages}
             libraryVerses={libraryVerses}
             notificationPermission={permission}
             onUpdateSettings={updateSettings}
@@ -272,6 +347,7 @@ function SanctuaryApp() {
             authError={authError}
             settings={settings}
             esv={esv}
+            apiBible={apiBible}
             libraryVerses={libraryVerses}
             hiddenCount={hiddenCount}
             onUpdateSettings={updateSettings}
@@ -343,7 +419,8 @@ function SanctuaryApp() {
         slotTime={activeSlotTime}
         totalSlots={settings.times.length}
         bibleVersion={settings.bibleVersion}
-        esvPassages={esv.passages}
+        esvPassages={activeLivePassages}
+        liveCopyright={activeLiveCopyright}
         libraryVerses={libraryVerses}
         initialVerse={sheetState.verse}
         isAlreadyCompleted={
