@@ -1,26 +1,30 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BookOpen, Clock, Sun, User as UserIcon } from 'lucide-react';
+import { BookOpen, Heart, Sun, User as UserIcon } from 'lucide-react';
 import { BrandLogo } from './components/BrandLogo';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { JournalView } from './components/JournalView';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PraiseMomentSheet } from './components/PraiseMomentSheet';
+import { PrayersView } from './components/PrayersView';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { ScheduleView } from './components/ScheduleView';
-import { SettingsView } from './components/SettingsView';
+import { SettingsView, type AccountSection } from './components/SettingsView';
 import { SplashPage } from './components/SplashPage';
+import { ThemeToggleButton } from './components/ThemeToggle';
 import { TodayView } from './components/TodayView';
 import { getVerseForSlot, PRAISE_VERSES } from './data/verses';
 import { useApiBiblePassages } from './hooks/useApiBiblePassages';
 import { useEsvPassages } from './hooks/useEsvPassages';
 import { useGentleNotifications } from './hooks/useGentleNotifications';
 import { useSanctuaryStore } from './hooks/useSanctuaryStore';
+import { useTheme } from './hooks/useTheme';
 import { useWebPush } from './hooks/useWebPush';
 import { ESV_COPYRIGHT_NOTICE, type AppTab, type PraiseVerse } from './types';
 import { isApiBibleVersion } from './utils/apiBible';
 import { getNextUpcomingSlot } from './utils/schedule';
 
 function SanctuaryApp() {
+  const theme = useTheme();
   const {
     user,
     authReady,
@@ -50,6 +54,7 @@ function SanctuaryApp() {
   } = useSanctuaryStore();
 
   const [activeTab, setActiveTab] = useState<AppTab>('today');
+  const [accountSection, setAccountSection] = useState<AccountSection>('profile');
   const [sheetState, setSheetState] = useState<{
     isOpen: boolean;
     slotIndex: number;
@@ -80,6 +85,11 @@ function SanctuaryApp() {
     },
     [],
   );
+
+  const openScheduleInAccount = useCallback(() => {
+    setAccountSection('schedule');
+    setActiveTab('settings');
+  }, []);
 
   const hiddenCount = useMemo(() => {
     const defaultIds = new Set(PRAISE_VERSES.map((v) => v.id));
@@ -154,7 +164,6 @@ function SanctuaryApp() {
     [activeLivePassages, libraryVerses, settings.bibleVersion, settings.times.length, todayKey],
   );
 
-  // Open the exact watch from a cold notification launch (?watch=N&date=YYYY-MM-DD)
   useEffect(() => {
     if (!authReady || !user) return;
     if (!window.location.search.includes('watch=')) return;
@@ -164,7 +173,6 @@ function SanctuaryApp() {
     }
   }, [authReady, openWatchFromUrl, user]);
 
-  // Open the exact watch when tapping a notification while the app is already open
   useEffect(() => {
     if (!authReady || !user || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
       return;
@@ -184,7 +192,7 @@ function SanctuaryApp() {
   const navItems: { id: AppTab; label: string; icon: React.FC<{ className?: string }> }[] = [
     { id: 'today', label: 'Today', icon: Sun },
     { id: 'journal', label: 'Journal', icon: BookOpen },
-    { id: 'schedule', label: 'Schedule', icon: Clock },
+    { id: 'prayers', label: 'Prayers', icon: Heart },
     { id: 'settings', label: 'Account', icon: UserIcon },
   ];
 
@@ -193,11 +201,30 @@ function SanctuaryApp() {
       ? (settings.times[sheetState.slotIndex] ?? settings.wakeTime)
       : settings.wakeTime;
 
+  const suggestedPrayerVerse = useMemo(() => {
+    const active = getNextUpcomingSlot(settings, completedToday);
+    const idx = active ? active.index : 0;
+    return getVerseForSlot(
+      todayKey,
+      idx,
+      settings.times.length,
+      0,
+      settings.bibleVersion,
+      activeLivePassages,
+      libraryVerses,
+    );
+  }, [activeLivePassages, completedToday, libraryVerses, settings, todayKey]);
+
+  const praiseCount = useMemo(
+    () => entries.filter((e) => e.entryType !== 'prayer').length,
+    [entries],
+  );
+
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[#F7F8F6] flex flex-col items-center justify-center gap-4 p-6">
+      <div className="min-h-screen bg-[#F7F8F6] dark:bg-[#121714] flex flex-col items-center justify-center gap-4 p-6">
         <BrandLogo size={52} />
-        <p className="font-scripture text-2xl text-[#5A655E]">
+        <p className="font-scripture text-2xl text-[#5A655E] dark:text-[#9BA89F]">
           Seven times a day I will praise you
         </p>
       </div>
@@ -211,6 +238,8 @@ function SanctuaryApp() {
           isSigningIn={isSigningIn}
           authError={authError}
           onSignIn={signInWithGoogle}
+          themePreference={theme.preference}
+          onCycleTheme={theme.cyclePreference}
         />
         <OfflineIndicator />
       </>
@@ -218,21 +247,19 @@ function SanctuaryApp() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F8F6] text-[#1C2420] flex flex-col">
-      {/* Desktop & Mobile Top Bar (Three-Zone Contract on desktop, compact 52px on mobile) */}
-      <header className="sticky top-0 z-30 bg-[#F7F8F6]/90 backdrop-blur-md border-b border-[#E3E6E0] pt-safe">
+    <div className="min-h-screen bg-[#F7F8F6] dark:bg-[#121714] text-[#1C2420] dark:text-[#ECEFE9] flex flex-col transition-colors">
+      {/* Desktop & Mobile Top Bar */}
+      <header className="sticky top-0 z-30 bg-[#F7F8F6]/90 dark:bg-[#121714]/90 backdrop-blur-md border-b border-[#E3E6E0] dark:border-[#26302A] pt-safe">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-[52px] lg:h-16 flex items-center justify-between gap-4 lg:gap-8">
-          {/* Zone 1: Single-line Brand Title */}
           <button
             type="button"
             onClick={() => setActiveTab('today')}
-            className="inline-flex items-center gap-2.5 min-w-0 font-scripture text-lg sm:text-xl font-semibold tracking-tight text-[#1C2420] whitespace-nowrap truncate text-left"
+            className="inline-flex items-center gap-2.5 min-w-0 font-scripture text-lg sm:text-xl font-semibold tracking-tight text-[#1C2420] dark:text-[#ECEFE9] whitespace-nowrap truncate text-left"
           >
             <BrandLogo size={28} />
             <span className="truncate">Seven times a day I will praise you</span>
           </button>
 
-          {/* Zone 2: Clean Desktop Navigation Links */}
           <nav
             className="hidden lg:flex items-center gap-7 text-sm font-medium"
             aria-label="Primary navigation"
@@ -246,8 +273,8 @@ function SanctuaryApp() {
                   onClick={() => setActiveTab(item.id)}
                   className={`py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 ${
                     isActive
-                      ? 'text-[#1C2420] border-[#3D5A4C]'
-                      : 'text-[#5A655E] border-transparent hover:text-[#1C2420]'
+                      ? 'text-[#1C2420] dark:text-[#ECEFE9] border-[#3D5A4C] dark:border-[#6F9E86]'
+                      : 'text-[#5A655E] dark:text-[#9BA89F] border-transparent hover:text-[#1C2420] dark:hover:text-[#ECEFE9]'
                   }`}
                 >
                   {item.label}
@@ -256,8 +283,12 @@ function SanctuaryApp() {
             })}
           </nav>
 
-          {/* Zone 3: Single Primary Action */}
           <div className="flex items-center gap-2 shrink-0">
+            <ThemeToggleButton
+              preference={theme.preference}
+              onCycle={theme.cyclePreference}
+            />
+
             <div className="lg:hidden">
               <PWAInstallButton variant="compact" />
             </div>
@@ -280,7 +311,7 @@ function SanctuaryApp() {
                   ),
                 );
               }}
-              className="hidden lg:inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-xl bg-[#3D5A4C] text-white text-xs font-medium hover:bg-[#2F483C] transition-colors whitespace-nowrap shrink-0"
+              className="hidden lg:inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-xl bg-[#3D5A4C] dark:bg-[#4E7461] text-white text-xs font-medium hover:bg-[#2F483C] dark:hover:bg-[#5B8570] transition-colors whitespace-nowrap shrink-0"
             >
               Pause &amp; Praise
             </button>
@@ -305,7 +336,13 @@ function SanctuaryApp() {
             onDismissOnboarding={dismissOnboarding}
             onOpenPraiseSheet={(idx, verse) => handleOpenPraiseSheet(idx, verse)}
             onToggleSlotCompleted={(idx) => toggleSlotCompleted(idx)}
-            onNavigateTab={(tab) => setActiveTab(tab)}
+            onNavigateTab={(tab) => {
+              if (tab === 'schedule') {
+                openScheduleInAccount();
+              } else {
+                setActiveTab(tab);
+              }
+            }}
           />
         )}
 
@@ -326,20 +363,19 @@ function SanctuaryApp() {
                 ),
               )
             }
+            onOpenPrayers={() => setActiveTab('prayers')}
             onUpdateEntry={updateJournalEntry}
             onDeleteEntry={deleteJournalEntry}
           />
         )}
 
-        {activeTab === 'schedule' && (
-          <ScheduleView
-            settings={settings}
-            esvPassages={activeLivePassages}
-            libraryVerses={libraryVerses}
-            notificationPermission={permission}
-            onUpdateSettings={updateSettings}
-            onRequestNotificationPermission={requestPermission}
-            webPush={webPush}
+        {activeTab === 'prayers' && (
+          <PrayersView
+            entries={entries}
+            suggestedVerse={suggestedPrayerVerse}
+            onAddPrayer={addJournalEntry}
+            onUpdateEntry={updateJournalEntry}
+            onDeleteEntry={deleteJournalEntry}
           />
         )}
 
@@ -353,6 +389,21 @@ function SanctuaryApp() {
             apiBible={apiBible}
             libraryVerses={libraryVerses}
             hiddenCount={hiddenCount}
+            activeSection={accountSection}
+            onSectionChange={setAccountSection}
+            themePreference={theme.preference}
+            onThemePreferenceChange={theme.setPreference}
+            scheduleContent={
+              <ScheduleView
+                settings={settings}
+                esvPassages={activeLivePassages}
+                libraryVerses={libraryVerses}
+                notificationPermission={permission}
+                onUpdateSettings={updateSettings}
+                onRequestNotificationPermission={requestPermission}
+                webPush={webPush}
+              />
+            }
             onUpdateSettings={updateSettings}
             onAddCustomVerse={addCustomVerse}
             onDeleteCustomVerse={deleteCustomVerse}
@@ -366,30 +417,30 @@ function SanctuaryApp() {
               setActiveTab('today');
             }}
             onReflectOnVerse={(verse) => handleOpenPraiseSheet(-1, verse)}
-            onOpenSchedule={() => setActiveTab('schedule')}
+            onOpenSchedule={() => setAccountSection('schedule')}
           />
         )}
       </main>
 
       {/* Desktop Quiet Footer */}
-      <footer className="hidden lg:block border-t border-[#E3E6E0] py-6">
-        <div className="max-w-6xl mx-auto px-8 flex items-center justify-between text-xs text-[#5A655E]">
+      <footer className="hidden lg:block border-t border-[#E3E6E0] dark:border-[#26302A] py-6">
+        <div className="max-w-6xl mx-auto px-8 flex items-center justify-between text-xs text-[#5A655E] dark:text-[#9BA89F]">
           <span className="inline-flex items-center gap-2">
             <BrandLogo size={18} />
             <span>Psalm 119:164 · Seven times a day I will praise you</span>
           </span>
           <span>
             {user?.email
-              ? `Signed in as ${user.email} · ${entries.length} reflections`
-              : `${entries.length} journal reflections saved locally`}
+              ? `Signed in as ${user.email} · ${praiseCount} reflections`
+              : `${praiseCount} journal reflections saved locally`}
           </span>
         </div>
       </footer>
 
-      {/* Mobile Fixed Bottom Thumb-Zone Tab Bar (<= 15% mobile height) */}
+      {/* Mobile Fixed Bottom Thumb-Zone Tab Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E3E6E0] pb-safe"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-[#161C18]/95 backdrop-blur-md border-t border-[#E3E6E0] dark:border-[#26302A] pb-safe"
       >
         <div className="grid grid-cols-4 h-16">
           {navItems.map((item) => {
@@ -401,7 +452,9 @@ function SanctuaryApp() {
                 type="button"
                 onClick={() => setActiveTab(item.id)}
                 className={`flex flex-col items-center justify-center min-h-[44px] transition-colors ${
-                  isActive ? 'text-[#3D5A4C]' : 'text-[#6A756E]'
+                  isActive
+                    ? 'text-[#3D5A4C] dark:text-[#86B09A]'
+                    : 'text-[#6A756E] dark:text-[#8B9890]'
                 }`}
               >
                 <Icon

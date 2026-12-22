@@ -127,4 +127,4 @@ export interface DailyPraiseLog {
   completedSlots: number[];
 }
 
-export type AppTab = 'today' | 'journal' | 'schedule' | 'settings';
+export type AppTab = 'today' | 'journal' | 'prayers' | 'settings';

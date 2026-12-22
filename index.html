@@ -22,8 +22,24 @@
       href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('seven_times_theme_pref_v1') || 'system';
+          var isDark =
+            pref === 'dark' ||
+            (pref === 'system' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var root = document.documentElement;
+          root.classList.toggle('dark', isDark);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', isDark ? '#121714' : '#F7F8F6');
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body class="bg-[#F7F8F6] text-[#1C2420] antialiased selection:bg-[#3D5A4C]/15 selection:text-[#1C2420]">
+  <body class="bg-[#F7F8F6] dark:bg-[#121714] text-[#1C2420] dark:text-[#ECEFE9] antialiased selection:bg-[#3D5A4C]/15 dark:selection:bg-[#6F9E86]/30 selection:text-[#1C2420] dark:selection:text-[#ECEFE9]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

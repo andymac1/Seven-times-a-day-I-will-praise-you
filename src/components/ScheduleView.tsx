@@ -313,12 +313,12 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
       {/* Left Column: Daily Rhythm & Notification Controls */}
       <div className="lg:col-span-5 space-y-6">
-        <section className="rounded-3xl bg-white border border-[#E3E6E0] p-6 space-y-6">
+        <section className="rounded-3xl bg-white dark:bg-[#1A211D] border border-[#E3E6E0] dark:border-[#2C3630] p-6 space-y-6">
           <div>
-            <h1 className="font-scripture text-2xl font-semibold text-[#1C2420]">
+            <h1 className="font-scripture text-2xl font-semibold text-[#1C2420] dark:text-[#ECEFE9]">
               Daily Rhythm
             </h1>
-            <p className="text-sm text-[#5A655E] mt-1 leading-relaxed">
+            <p className="text-sm text-[#5A655E] dark:text-[#9BA89F] mt-1 leading-relaxed">
               Automatically space your moments of praise evenly between waking up
               and going to bed, or adjust each time below.
             </p>
@@ -329,7 +329,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             <div>
               <label
                 htmlFor="wake-time-input"
-                className="block text-xs font-medium text-[#5A655E] mb-1.5"
+                className="block text-xs font-medium text-[#5A655E] dark:text-[#9BA89F] mb-1.5"
               >
                 Wake up
               </label>
@@ -338,14 +338,14 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 type="time"
                 value={settings.wakeTime}
                 onChange={(e) => handleWakeOrBedChange('wakeTime', e.target.value)}
-                className="w-full min-h-[44px] rounded-xl border border-[#DCE0D8] bg-[#F7F8F6] px-3 py-2 text-sm tabular-nums text-[#1C2420] focus:outline-none focus:ring-2 focus:ring-[#3D5A4C]/30 focus:border-[#3D5A4C]"
+                className="w-full min-h-[44px] rounded-xl border border-[#DCE0D8] dark:border-[#344039] bg-[#F7F8F6] dark:bg-[#141A16] px-3 py-2 text-sm tabular-nums text-[#1C2420] dark:text-[#ECEFE9] focus:outline-none focus:ring-2 focus:ring-[#3D5A4C]/30 dark:focus:ring-[#6F9E86]/45 focus:border-[#3D5A4C] dark:focus:border-[#6F9E86]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="bed-time-input"
-                className="block text-xs font-medium text-[#5A655E] mb-1.5"
+                className="block text-xs font-medium text-[#5A655E] dark:text-[#9BA89F] mb-1.5"
               >
                 Bedtime
               </label>
@@ -354,7 +354,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 type="time"
                 value={settings.bedTime}
                 onChange={(e) => handleWakeOrBedChange('bedTime', e.target.value)}
-                className="w-full min-h-[44px] rounded-xl border border-[#DCE0D8] bg-[#F7F8F6] px-3 py-2 text-sm tabular-nums text-[#1C2420] focus:outline-none focus:ring-2 focus:ring-[#3D5A4C]/30 focus:border-[#3D5A4C]"
+                className="w-full min-h-[44px] rounded-xl border border-[#DCE0D8] dark:border-[#344039] bg-[#F7F8F6] dark:bg-[#141A16] px-3 py-2 text-sm tabular-nums text-[#1C2420] dark:text-[#ECEFE9] focus:outline-none focus:ring-2 focus:ring-[#3D5A4C]/30 dark:focus:ring-[#6F9E86]/45 focus:border-[#3D5A4C] dark:focus:border-[#6F9E86]"
               />
             </div>
           </div>
@@ -362,10 +362,10 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           {/* Daily Count Stepper */}
           <div className="flex items-center justify-between gap-4 pt-1">
             <div>
-              <p className="text-sm font-medium text-[#1C2420]">
+              <p className="text-sm font-medium text-[#1C2420] dark:text-[#ECEFE9]">
                 Times per day
               </p>
-              <p className="text-xs text-[#5A655E]">
+              <p className="text-xs text-[#5A655E] dark:text-[#9BA89F]">
                 Default is seven times daily
               </p>
             </div>
@@ -376,11 +376,11 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 onClick={() => handleCountChange(-1)}
                 disabled={settings.dailyCount <= 1}
                 aria-label="Decrease daily times"
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-[#DCE0D8] bg-white text-[#1C2420] hover:bg-[#EFF2ED] disabled:opacity-40 transition-colors"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-[#DCE0D8] dark:border-[#344039] bg-white dark:bg-[#1A211D] text-[#1C2420] dark:text-[#ECEFE9] hover:bg-[#EFF2ED] dark:hover:bg-[#222B26] disabled:opacity-40 transition-colors"
               >
                 <Minus className="w-4 h-4" />
               </button>
-              <span className="w-8 text-center text-base font-semibold tabular-nums text-[#1C2420]">
+              <span className="w-8 text-center text-base font-semibold tabular-nums text-[#1C2420] dark:text-[#ECEFE9]">
                 {settings.dailyCount}
               </span>
               <button
@@ -388,7 +388,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 onClick={() => handleCountChange(1)}
                 disabled={settings.dailyCount >= 12}
                 aria-label="Increase daily times"
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-[#DCE0D8] bg-white text-[#1C2420] hover:bg-[#EFF2ED] disabled:opacity-40 transition-colors"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-[#DCE0D8] dark:border-[#344039] bg-white dark:bg-[#1A211D] text-[#1C2420] dark:text-[#ECEFE9] hover:bg-[#EFF2ED] dark:hover:bg-[#222B26] disabled:opacity-40 transition-colors"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -399,14 +399,14 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             <button
               type="button"
               onClick={handleEvenlySpaceNow}
-              className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#3D5A4C] text-white text-xs font-medium hover:bg-[#2F483C] transition-colors whitespace-nowrap"
+              className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#3D5A4C] dark:bg-[#4E7461] text-white text-xs font-medium hover:bg-[#2F483C] dark:hover:bg-[#5B8570] transition-colors whitespace-nowrap"
             >
               Evenly Space Times
             </button>
             <button
               type="button"
               onClick={handleResetSeven}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 rounded-xl border border-[#DCE0D8] bg-white text-[#1C2420] text-xs font-medium hover:bg-[#EFF2ED] transition-colors whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 rounded-xl border border-[#DCE0D8] dark:border-[#344039] bg-white dark:bg-[#1A211D] text-[#1C2420] dark:text-[#ECEFE9] text-xs font-medium hover:bg-[#EFF2ED] dark:hover:bg-[#222B26] transition-colors whitespace-nowrap"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Reset to 7
@@ -415,12 +415,12 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
         </section>
 
         {/* Gentle Reminders & iPhone Calendar Card */}
-        <section className="rounded-3xl bg-white border border-[#E3E6E0] p-6 space-y-5">
+        <section className="rounded-3xl bg-white dark:bg-[#1A211D] border border-[#E3E6E0] dark:border-[#2C3630] p-6 space-y-5">
           <div>
-            <h2 className="text-base font-semibold text-[#1C2420]">
+            <h2 className="text-base font-semibold text-[#1C2420] dark:text-[#ECEFE9]">
               Gentle Reminders
             </h2>
-            <p className="text-xs text-[#5A655E] mt-1 leading-relaxed">
+            <p className="text-xs text-[#5A655E] dark:text-[#9BA89F] mt-1 leading-relaxed">
               Enable lock-screen push alerts via your free Cloudflare Worker, or
               use the iPhone Calendar export below.
             </p>
@@ -430,14 +430,14 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             {/* iPhone Lock-Screen Web Push Toggle (Cloudflare Worker) */}
             <div className="flex items-center justify-between gap-4 py-1">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-[#EFF2ED] flex items-center justify-center shrink-0">
-                  <Smartphone className="w-4 h-4 text-[#3D5A4C]" />
+                <div className="w-10 h-10 rounded-xl bg-[#EFF2ED] dark:bg-[#222B26] flex items-center justify-center shrink-0">
+                  <Smartphone className="w-4 h-4 text-[#3D5A4C] dark:text-[#86B09A]" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-[#1C2420]">
+                  <p className="text-sm font-medium text-[#1C2420] dark:text-[#ECEFE9]">
                     iPhone Lock-Screen Alerts
                   </p>
-                  <p className="text-xs text-[#5A655E] truncate">
+                  <p className="text-xs text-[#5A655E] dark:text-[#9BA89F] truncate">
                     {webPush.status === 'subscribed'
                       ? `Active · ${webPush.timezone}`
                       : webPush.status === 'needs-homescreen'
@@ -478,7 +478,9 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   }
                 }}
                 className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors disabled:opacity-50 ${
-                  webPush.status === 'subscribed' ? 'bg-[#3D5A4C]' : 'bg-[#D3D8D0]'
+                  webPush.status === 'subscribed'
+                    ? 'bg-[#3D5A4C] dark:bg-[#4E7461]'
+                    : 'bg-[#D3D8D0] dark:bg-[#36423B]'
                 }`}
               >
                 <span
@@ -500,7 +502,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                       showToast('Test lock-screen alert sent — lock your phone to see it arrive.');
                     }
                   }}
-                  className="text-xs font-medium text-[#3D5A4C] hover:underline disabled:opacity-50"
+                  className="text-xs font-medium text-[#3D5A4C] dark:text-[#86B09A] hover:underline disabled:opacity-50"
                 >
                   Send test lock-screen alert
                 </button>
@@ -509,7 +511,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
             {(showPushSetupHint || webPush.status === 'needs-homescreen') &&
               webPush.status !== 'subscribed' && (
-                <p className="text-xs text-[#5A655E] bg-[#F7F8F6] border border-[#DCE0D8] rounded-xl px-4 py-2.5 leading-relaxed">
+                <p className="text-xs text-[#5A655E] dark:text-[#9BA89F] bg-[#F7F8F6] dark:bg-[#141A16] border border-[#DCE0D8] dark:border-[#344039] rounded-xl px-4 py-2.5 leading-relaxed">
                   {webPush.status === 'needs-homescreen'
                     ? 'Apple requires adding this app to your Home Screen before enabling Web Push: tap Share in Safari → Add to Home Screen, then reopen the app from its icon and flip this switch.'
                     : 'Deploy the free worker in cloudflare/push-worker, then set VITE_PUSH_API_URL and VITE_VAPID_PUBLIC_KEY in Cloudflare Pages to activate automatic lock-screen alerts.'}
@@ -517,7 +519,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               )}
 
             {webPush.error && (
-              <p className="text-xs text-[#8E3B36] bg-[#FAF4F3] border border-[#E6CFCB] rounded-xl px-4 py-2.5">
+              <p className="text-xs text-[#8E3B36] dark:text-[#E5A39E] bg-[#FAF4F3] dark:bg-[#2B1D1B] border border-[#E6CFCB] dark:border-[#523431] rounded-xl px-4 py-2.5">
                 {webPush.error}
               </p>
             )}
@@ -525,14 +527,14 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             {/* Browser/PWA Notification Toggle */}
             <div className="flex items-center justify-between gap-4 py-1">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-[#EFF2ED] flex items-center justify-center shrink-0">
-                  <Bell className="w-4 h-4 text-[#3D5A4C]" />
+                <div className="w-10 h-10 rounded-xl bg-[#EFF2ED] dark:bg-[#222B26] flex items-center justify-center shrink-0">
+                  <Bell className="w-4 h-4 text-[#3D5A4C] dark:text-[#86B09A]" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-[#1C2420]">
+                  <p className="text-sm font-medium text-[#1C2420] dark:text-[#ECEFE9]">
                     In-App Notifications
                   </p>
-                  <p className="text-xs text-[#5A655E] truncate">
+                  <p className="text-xs text-[#5A655E] dark:text-[#9BA89F] truncate">
                     {notificationPermission === 'granted'
                       ? 'Active while app is open'
                       : notificationPermission === 'denied'
@@ -547,7 +549,9 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 aria-checked={settings.notificationsEnabled}
                 onClick={() => void handleToggleNotifications()}
                 className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
-                  settings.notificationsEnabled ? 'bg-[#3D5A4C]' : 'bg-[#D3D8D0]'
+                  settings.notificationsEnabled
+                    ? 'bg-[#3D5A4C] dark:bg-[#4E7461]'
+                    : 'bg-[#D3D8D0] dark:bg-[#36423B]'
                 }`}
               >
                 <span
@@ -561,14 +565,14 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             {/* Acoustic Chime Toggle */}
             <div className="flex items-center justify-between gap-4 py-1">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-[#EFF2ED] flex items-center justify-center shrink-0">
-                  <Volume2 className="w-4 h-4 text-[#3D5A4C]" />
+                <div className="w-10 h-10 rounded-xl bg-[#EFF2ED] dark:bg-[#222B26] flex items-center justify-center shrink-0">
+                  <Volume2 className="w-4 h-4 text-[#3D5A4C] dark:text-[#86B09A]" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-[#1C2420]">
+                  <p className="text-sm font-medium text-[#1C2420] dark:text-[#ECEFE9]">
                     Soft Acoustic Chime
                   </p>
-                  <p className="text-xs text-[#5A655E]">
+                  <p className="text-xs text-[#5A655E] dark:text-[#9BA89F]">
                     Quiet bell tone when the app is open
                   </p>
                 </div>
@@ -584,7 +588,9 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   })
                 }
                 className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
-                  settings.chimeEnabled ? 'bg-[#3D5A4C]' : 'bg-[#D3D8D0]'
+                  settings.chimeEnabled
+                    ? 'bg-[#3D5A4C] dark:bg-[#4E7461]'
+                    : 'bg-[#D3D8D0] dark:bg-[#36423B]'
                 }`}
               >
                 <span
@@ -596,19 +602,19 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             </div>
           </div>
 
-          <div className="pt-2 space-y-2.5 border-t border-[#ECEFE9]">
+          <div className="pt-2 space-y-2.5 border-t border-[#ECEFE9] dark:border-[#26302A]">
             <button
               type="button"
               onClick={() => void handleDownloadIcs()}
-              className="w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-4 py-3 rounded-xl bg-[#EFF2ED] text-[#1C2420] text-sm font-medium hover:bg-[#E3E8E1] transition-colors"
+              className="w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-4 py-3 rounded-xl bg-[#EFF2ED] dark:bg-[#222B26] text-[#1C2420] dark:text-[#ECEFE9] text-sm font-medium hover:bg-[#E3E8E1] dark:hover:bg-[#2B3630] transition-colors"
             >
-              <CalendarPlus className="w-4 h-4 text-[#3D5A4C]" />
+              <CalendarPlus className="w-4 h-4 text-[#3D5A4C] dark:text-[#86B09A]" />
               Add Daily Reminders to iPhone Calendar (.ics)
             </button>
 
             {showCalendarHelp && (
-              <div className="rounded-2xl bg-[#F7F8F6] border border-[#DCE0D8] p-4 space-y-3 text-xs text-[#5A655E] leading-relaxed">
-                <p className="font-medium text-[#1C2420]">
+              <div className="rounded-2xl bg-[#F7F8F6] dark:bg-[#141A16] border border-[#DCE0D8] dark:border-[#344039] p-4 space-y-3 text-xs text-[#5A655E] dark:text-[#9BA89F] leading-relaxed">
+                <p className="font-medium text-[#1C2420] dark:text-[#ECEFE9]">
                   How to add these alerts on iPhone
                 </p>
                 <ol className="space-y-1.5 list-decimal list-inside">
@@ -618,10 +624,10 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                       : 'Tap Download .ics File below and choose Download in Safari.'}
                   </li>
                   <li>
-                    Open <strong className="font-medium text-[#1C2420]">seven-times-praise-schedule.ics</strong> from Safari&apos;s downloads button or the Files app.
+                    Open <strong className="font-medium text-[#1C2420] dark:text-[#ECEFE9]">seven-times-praise-schedule.ics</strong> from Safari&apos;s downloads button or the Files app.
                   </li>
                   <li>
-                    Tap <strong className="font-medium text-[#1C2420]">Add All</strong> to schedule all {enabledCount} daily repeating alerts.
+                    Tap <strong className="font-medium text-[#1C2420] dark:text-[#ECEFE9]">Add All</strong> to schedule all {enabledCount} daily repeating alerts.
                   </li>
                 </ol>
                 <div className="flex flex-wrap gap-2 pt-1">
@@ -629,7 +635,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                     <a
                       href={icsBlobUrl}
                       download="seven-times-praise-schedule.ics"
-                      className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl bg-[#3D5A4C] text-white text-xs font-medium hover:bg-[#2F483C] transition-colors"
+                      className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl bg-[#3D5A4C] dark:bg-[#4E7461] text-white text-xs font-medium hover:bg-[#2F483C] dark:hover:bg-[#5B8570] transition-colors"
                     >
                       <Download className="w-3.5 h-3.5" />
                       Download .ics File
@@ -638,16 +644,16 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleCopyScheduleTimes()}
-                    className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl border border-[#DCE0D8] bg-white text-[#1C2420] text-xs font-medium hover:bg-[#EFF2ED] transition-colors"
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl border border-[#DCE0D8] dark:border-[#344039] bg-white dark:bg-[#1A211D] text-[#1C2420] dark:text-[#ECEFE9] text-xs font-medium hover:bg-[#EFF2ED] dark:hover:bg-[#222B26] transition-colors"
                   >
                     {copiedSchedule ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-[#3D5A4C]" />
+                        <Check className="w-3.5 h-3.5 text-[#3D5A4C] dark:text-[#86B09A]" />
                         Copied Times
                       </>
                     ) : (
                       <>
-                        <Copy className="w-3.5 h-3.5 text-[#3D5A4C]" />
+                        <Copy className="w-3.5 h-3.5 text-[#3D5A4C] dark:text-[#86B09A]" />
                         Copy Times
                       </>
                     )}
@@ -658,7 +664,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           </div>
 
           {feedback && (
-            <p className="text-xs text-[#3D5A4C] bg-[#EFF2ED] rounded-xl px-4 py-2.5">
+            <p className="text-xs text-[#3D5A4C] dark:text-[#A8C9B7] bg-[#EFF2ED] dark:bg-[#202B25] rounded-xl px-4 py-2.5">
               {feedback}
             </p>
           )}
@@ -666,18 +672,18 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       </div>
 
       {/* Right Column: Individual Watch Time Slots */}
-      <section className="lg:col-span-7 rounded-3xl bg-white border border-[#E3E6E0] overflow-hidden">
-        <div className="px-6 py-5 border-b border-[#ECEFE9]">
-          <h2 className="text-base font-semibold text-[#1C2420]">
+      <section className="lg:col-span-7 rounded-3xl bg-white dark:bg-[#1A211D] border border-[#E3E6E0] dark:border-[#2C3630] overflow-hidden">
+        <div className="px-6 py-5 border-b border-[#ECEFE9] dark:border-[#26302A]">
+          <h2 className="text-base font-semibold text-[#1C2420] dark:text-[#ECEFE9]">
             Customize Individual Times
           </h2>
-          <p className="text-xs text-[#5A655E] mt-0.5">
+          <p className="text-xs text-[#5A655E] dark:text-[#9BA89F] mt-0.5">
             Fine-tune any watch or pause individual reminders without losing your
             rhythm.
           </p>
         </div>
 
-        <div className="divide-y divide-[#ECEFE9]">
+        <div className="divide-y divide-[#ECEFE9] dark:divide-[#26302A]">
           {settings.times.map((time, idx) => {
             const enabled = settings.enabledSlots[idx] ?? true;
             const label = getWatchLabel(idx, settings.times.length, time);
@@ -688,13 +694,13 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 className="flex items-center justify-between gap-4 px-5 sm:px-6 py-3.5"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-[#1C2420]">
-                    <span className="tabular-nums text-[#5A655E] mr-2">
+                  <p className="text-sm font-medium text-[#1C2420] dark:text-[#ECEFE9]">
+                    <span className="tabular-nums text-[#5A655E] dark:text-[#8E9B92] mr-2">
                       0{idx + 1}.
                     </span>
                     {label}
                   </p>
-                  <p className="text-xs text-[#5A655E] mt-0.5 tabular-nums">
+                  <p className="text-xs text-[#5A655E] dark:text-[#9BA89F] mt-0.5 tabular-nums">
                     {enabled ? formatTime12h(time) : 'Paused'}
                   </p>
                 </div>
@@ -706,7 +712,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                     value={time}
                     onChange={(e) => handleSlotTimeChange(idx, e.target.value)}
                     disabled={!enabled}
-                    className="min-h-[44px] rounded-xl border border-[#DCE0D8] bg-[#F7F8F6] px-3 py-1.5 text-sm tabular-nums text-[#1C2420] disabled:opacity-45 focus:outline-none focus:ring-2 focus:ring-[#3D5A4C]/30 focus:border-[#3D5A4C]"
+                    className="min-h-[44px] rounded-xl border border-[#DCE0D8] dark:border-[#344039] bg-[#F7F8F6] dark:bg-[#141A16] px-3 py-1.5 text-sm tabular-nums text-[#1C2420] dark:text-[#ECEFE9] disabled:opacity-45 focus:outline-none focus:ring-2 focus:ring-[#3D5A4C]/30 dark:focus:ring-[#6F9E86]/45 focus:border-[#3D5A4C] dark:focus:border-[#6F9E86]"
                   />
 
                   <button
@@ -716,7 +722,9 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                     aria-label={`Toggle ${label}`}
                     onClick={() => handleToggleSlotEnabled(idx)}
                     className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
-                      enabled ? 'bg-[#3D5A4C]' : 'bg-[#D3D8D0]'
+                      enabled
+                        ? 'bg-[#3D5A4C] dark:bg-[#4E7461]'
+                        : 'bg-[#D3D8D0] dark:bg-[#36423B]'
                     }`}
                   >
                     <span

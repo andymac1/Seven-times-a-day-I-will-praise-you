@@ -32,21 +32,21 @@ export class ErrorBoundary extends React.Component<
       }
 
       return (
-        <div className="min-h-screen bg-[#F7F8F6] text-[#1C2420] flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-white border border-[#E3E6E0] rounded-2xl p-8 text-center">
-            <p className="text-xs tracking-wide text-[#5A655E] mb-2">
+        <div className="min-h-screen bg-[#F7F8F6] dark:bg-[#121714] text-[#1C2420] dark:text-[#ECEFE9] flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-white dark:bg-[#1A211D] border border-[#E3E6E0] dark:border-[#2C3630] rounded-2xl p-8 text-center">
+            <p className="text-xs tracking-wide text-[#5A655E] dark:text-[#9BA89F] mb-2">
               Seven times a day I will praise you
             </p>
-            <h1 className="font-scripture text-2xl font-semibold text-[#1C2420] mb-3">
+            <h1 className="font-scripture text-2xl font-semibold text-[#1C2420] dark:text-[#ECEFE9] mb-3">
               Something interrupted your quiet space
             </h1>
-            <p className="text-sm text-[#5A655E] leading-relaxed mb-6 break-words">
+            <p className="text-sm text-[#5A655E] dark:text-[#9BA89F] leading-relaxed mb-6 break-words">
               {friendly}
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#3D5A4C] text-white text-sm font-medium hover:bg-[#2F483C] transition-colors"
+              className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#3D5A4C] dark:bg-[#4E7461] text-white text-sm font-medium hover:bg-[#2F483C] dark:hover:bg-[#5B8570] transition-colors"
             >
               Return to Sanctuary
             </button>

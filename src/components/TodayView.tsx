@@ -104,23 +104,23 @@ export const TodayView: React.FC<TodayViewProps> = ({
   return (
     <div className="space-y-6">
       {authError && (
-        <p className="text-xs text-[#8E3B36] bg-[#FAF4F3] border border-[#E6CFCB] rounded-xl px-4 py-2.5">
+        <p className="text-xs text-[#8E3B36] dark:text-[#E5A39E] bg-[#FAF4F3] dark:bg-[#2B1D1B] border border-[#E6CFCB] dark:border-[#523431] rounded-xl px-4 py-2.5">
           {authError}
         </p>
       )}
 
       {/* Brand-New User Schedule Onboarding Prompt */}
       {user && isNewUserOnboarding && (
-        <section className="rounded-2xl bg-[#EFF2ED] border border-[#DCE0D8] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="rounded-2xl bg-[#EFF2ED] dark:bg-[#1E2722] border border-[#DCE0D8] dark:border-[#344A3D] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shrink-0">
-              <SlidersHorizontal className="w-4 h-4 text-[#3D5A4C]" />
+            <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#26322B] flex items-center justify-center shrink-0">
+              <SlidersHorizontal className="w-4 h-4 text-[#3D5A4C] dark:text-[#86B09A]" />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-medium text-[#1C2420]">
+              <p className="text-sm font-medium text-[#1C2420] dark:text-[#ECEFE9]">
                 Welcome{firstName ? `, ${firstName}` : ''}. Your default 7-times-a-day schedule is ready.
               </p>
-              <p className="text-xs text-[#5A655E] mt-0.5 tabular-nums">
+              <p className="text-xs text-[#5A655E] dark:text-[#9BA89F] mt-0.5 tabular-nums">
                 Currently spaced from {formatTime12h(settings.wakeTime)} to{' '}
                 {formatTime12h(settings.bedTime)}. You can tailor it to your day anytime.
               </p>
@@ -133,14 +133,14 @@ export const TodayView: React.FC<TodayViewProps> = ({
                 onDismissOnboarding();
                 onNavigateTab('schedule');
               }}
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-[#3D5A4C] text-white text-xs font-medium hover:bg-[#2F483C] transition-colors whitespace-nowrap"
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-[#3D5A4C] dark:bg-[#4E7461] text-white text-xs font-medium hover:bg-[#2F483C] dark:hover:bg-[#5B8570] transition-colors whitespace-nowrap"
             >
               Customize Schedule
             </button>
             <button
               type="button"
               onClick={onDismissOnboarding}
-              className="min-h-[40px] px-3 py-2 rounded-xl text-xs font-medium text-[#5A655E] hover:text-[#1C2420] hover:bg-white/70 transition-colors whitespace-nowrap"
+              className="min-h-[40px] px-3 py-2 rounded-xl text-xs font-medium text-[#5A655E] dark:text-[#9BA89F] hover:text-[#1C2420] dark:hover:text-[#ECEFE9] hover:bg-white/70 dark:hover:bg-[#26322B] transition-colors whitespace-nowrap"
             >
               Keep Default
             </button>
@@ -152,18 +152,18 @@ export const TodayView: React.FC<TodayViewProps> = ({
         {/* Left / Primary Column: Focal Sanctuary Verse & Daily Metrics */}
         <div className="lg:col-span-7 space-y-6">
           {/* Hero / Focal Praise Card */}
-          <section className="rounded-3xl bg-white border border-[#E3E6E0] overflow-hidden">
-            <div className="relative h-44 sm:h-52 bg-[#3D5A4C]">
+          <section className="rounded-3xl bg-white dark:bg-[#1A211D] border border-[#E3E6E0] dark:border-[#2C3630] overflow-hidden">
+            <div className="relative h-44 sm:h-52 bg-[#3D5A4C] dark:bg-[#1F2F27]">
               <img
                 src="/src/assets/images/sanctuary_morning_light_1797254979880.jpg"
                 alt="Morning olive branch shadows on pale limestone"
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover dark:brightness-90"
                 onError={(e) => {
                   e.currentTarget.style.display = 'none';
                 }}
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#1C2420]/80 via-[#1C2420]/30 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#1C2420]/80 via-[#1C2420]/30 to-transparent dark:from-[#0E1310]/88 dark:via-[#121714]/40" />
 
               <div className="absolute bottom-4 left-6 right-6 text-white">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-white/90 mb-1">
@@ -201,12 +201,12 @@ export const TodayView: React.FC<TodayViewProps> = ({
             <div className="p-6 sm:p-8 space-y-6">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-4">
-                  <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-medium text-[#5A655E]">
+                  <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-medium text-[#5A655E] dark:text-[#9BA89F]">
                     {featuredVerse.isCustom && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider uppercase text-[#3D5A4C]">
-                        <Bookmark className="w-3 h-3 fill-[#3D5A4C]/20" />
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider uppercase text-[#3D5A4C] dark:text-[#86B09A]">
+                        <Bookmark className="w-3 h-3 fill-[#3D5A4C]/20 dark:fill-[#86B09A]/20" />
                         Custom
-                        <span aria-hidden="true" className="font-normal text-[#8C968F]">·</span>
+                        <span aria-hidden="true" className="font-normal text-[#8C968F] dark:text-[#66736B]">·</span>
                       </span>
                     )}
                     <span>
@@ -216,24 +216,24 @@ export const TodayView: React.FC<TodayViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setVerseOffset((v) => v + 1)}
-                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-medium text-[#5A655E] hover:text-[#1C2420] hover:bg-[#EFF2ED] transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-medium text-[#5A655E] dark:text-[#9BA89F] hover:text-[#1C2420] dark:hover:text-[#ECEFE9] hover:bg-[#EFF2ED] dark:hover:bg-[#222B26] transition-colors whitespace-nowrap shrink-0"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     Another verse
                   </button>
                 </div>
 
-                <blockquote className="font-scripture text-[26px] sm:text-[30px] leading-[1.3] text-[#1C2420]">
+                <blockquote className="font-scripture text-[26px] sm:text-[30px] leading-[1.3] text-[#1C2420] dark:text-[#ECEFE9]">
                   &ldquo;{featuredVerse.text}&rdquo;
                 </blockquote>
 
-                <p className="text-[15px] leading-relaxed text-[#5A655E]">
+                <p className="text-[15px] leading-relaxed text-[#5A655E] dark:text-[#A4B2A9]">
                   {featuredVerse.prompt}
                 </p>
 
                 {(displayedFeaturedVersion === 'ESV' ||
                   (isApiBibleVersion(displayedFeaturedVersion) && Boolean(liveCopyright))) && (
-                  <p className="text-[11px] leading-relaxed text-[#6E7972]">
+                  <p className="text-[11px] leading-relaxed text-[#6E7972] dark:text-[#849188]">
                     {displayedFeaturedVersion === 'ESV' ? ESV_COPYRIGHT_NOTICE : liveCopyright}
                   </p>
                 )}
@@ -245,7 +245,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
                   onClick={() =>
                     onOpenPraiseSheet(featuredSlotIndex, featuredVerse)
                   }
-                  className="min-h-[48px] px-6 py-3 rounded-xl bg-[#3D5A4C] text-white text-sm font-medium hover:bg-[#2F483C] active:scale-[0.99] transition-all whitespace-nowrap shrink-0"
+                  className="min-h-[48px] px-6 py-3 rounded-xl bg-[#3D5A4C] dark:bg-[#4E7461] text-white text-sm font-medium hover:bg-[#2F483C] dark:hover:bg-[#5B8570] active:scale-[0.99] transition-all whitespace-nowrap shrink-0"
                 >
                   Pause &amp; Praise Now
                 </button>
@@ -255,16 +255,16 @@ export const TodayView: React.FC<TodayViewProps> = ({
 
           {/* 2-Column Daily Rhythm & Journal Summary */}
           <section className="grid grid-cols-2 gap-4">
-            <div className="rounded-2xl bg-white border border-[#E3E6E0] p-5 flex items-center justify-between gap-3">
+            <div className="rounded-2xl bg-white dark:bg-[#1A211D] border border-[#E3E6E0] dark:border-[#2C3630] p-5 flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs text-[#5A655E] mb-1">Today&apos;s Rhythm</p>
-                <p className="text-2xl font-semibold tabular-nums text-[#1C2420]">
+                <p className="text-xs text-[#5A655E] dark:text-[#9BA89F] mb-1">Today&apos;s Rhythm</p>
+                <p className="text-2xl font-semibold tabular-nums text-[#1C2420] dark:text-[#ECEFE9]">
                   {completedCount}{' '}
-                  <span className="text-base font-normal text-[#5A655E]">
+                  <span className="text-base font-normal text-[#5A655E] dark:text-[#9BA89F]">
                     / {totalEnabled}
                   </span>
                 </p>
-                <p className="text-xs text-[#5A655E] mt-0.5">
+                <p className="text-xs text-[#5A655E] dark:text-[#9BA89F] mt-0.5">
                   {completedCount === totalEnabled && totalEnabled > 0
                     ? 'All watches honored'
                     : 'moments praised'}
@@ -280,20 +280,19 @@ export const TodayView: React.FC<TodayViewProps> = ({
                   cy="24"
                   r={radius}
                   fill="none"
-                  stroke="#E9ECE6"
                   strokeWidth="4"
+                  className="stroke-[#E9ECE6] dark:stroke-[#26302A]"
                 />
                 <circle
                   cx="24"
                   cy="24"
                   r={radius}
                   fill="none"
-                  stroke="#3D5A4C"
                   strokeWidth="4"
                   strokeLinecap="round"
                   strokeDasharray={circumference}
                   strokeDashoffset={dashOffset}
-                  className="transition-all duration-300"
+                  className="stroke-[#3D5A4C] dark:stroke-[#6F9E86] transition-all duration-300"
                 />
               </svg>
             </div>
@@ -301,14 +300,14 @@ export const TodayView: React.FC<TodayViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigateTab('journal')}
-              className="rounded-2xl bg-white border border-[#E3E6E0] p-5 flex items-center justify-between gap-3 text-left hover:bg-[#FAFBF9] transition-colors"
+              className="rounded-2xl bg-white dark:bg-[#1A211D] border border-[#E3E6E0] dark:border-[#2C3630] p-5 flex items-center justify-between gap-3 text-left hover:bg-[#FAFBF9] dark:hover:bg-[#202924] transition-colors"
             >
               <div>
-                <p className="text-xs text-[#5A655E] mb-1">Praise Journal</p>
-                <p className="text-2xl font-semibold tabular-nums text-[#1C2420]">
+                <p className="text-xs text-[#5A655E] dark:text-[#9BA89F] mb-1">Praise Journal</p>
+                <p className="text-2xl font-semibold tabular-nums text-[#1C2420] dark:text-[#ECEFE9]">
                   {entries.length}
                 </p>
-                <p className="text-xs text-[#5A655E] mt-0.5 tabular-nums">
+                <p className="text-xs text-[#5A655E] dark:text-[#9BA89F] mt-0.5 tabular-nums">
                   {openPrayerCount > 0
                     ? `${openPrayerCount} open ${openPrayerCount === 1 ? 'prayer' : 'prayers'}`
                     : todayJournalCount > 0
@@ -316,21 +315,21 @@ export const TodayView: React.FC<TodayViewProps> = ({
                       : 'saved thoughts'}
                 </p>
               </div>
-              <div className="w-11 h-11 rounded-xl bg-[#EFF2ED] flex items-center justify-center shrink-0">
-                <BookOpen className="w-5 h-5 text-[#3D5A4C]" />
+              <div className="w-11 h-11 rounded-xl bg-[#EFF2ED] dark:bg-[#222B26] flex items-center justify-center shrink-0">
+                <BookOpen className="w-5 h-5 text-[#3D5A4C] dark:text-[#86B09A]" />
               </div>
             </button>
           </section>
         </div>
 
         {/* Right / Secondary Column: Today's Daily Praise Watches */}
-        <section className="lg:col-span-5 rounded-3xl bg-white border border-[#E3E6E0] overflow-hidden">
-          <div className="px-6 py-5 border-b border-[#ECEFE9] flex items-center justify-between gap-4">
+        <section className="lg:col-span-5 rounded-3xl bg-white dark:bg-[#1A211D] border border-[#E3E6E0] dark:border-[#2C3630] overflow-hidden">
+          <div className="px-6 py-5 border-b border-[#ECEFE9] dark:border-[#26302A] flex items-center justify-between gap-4">
             <div>
-              <h2 className="text-base font-semibold text-[#1C2420]">
+              <h2 className="text-base font-semibold text-[#1C2420] dark:text-[#ECEFE9]">
                 {firstName ? `${firstName}'s Daily Watches` : 'Daily Praise Watches'}
               </h2>
-              <p className="text-xs text-[#5A655E] mt-0.5 tabular-nums">
+              <p className="text-xs text-[#5A655E] dark:text-[#9BA89F] mt-0.5 tabular-nums">
                 {formatTime12h(settings.wakeTime)} to {formatTime12h(settings.bedTime)} ·{' '}
                 {totalEnabled} times
               </p>
@@ -338,13 +337,13 @@ export const TodayView: React.FC<TodayViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigateTab('schedule')}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-medium text-[#3D5A4C] hover:bg-[#EFF2ED] transition-colors whitespace-nowrap shrink-0"
+              className="min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-medium text-[#3D5A4C] dark:text-[#86B09A] hover:bg-[#EFF2ED] dark:hover:bg-[#222B26] transition-colors whitespace-nowrap shrink-0"
             >
               Customize
             </button>
           </div>
 
-          <div className="divide-y divide-[#ECEFE9]">
+          <div className="divide-y divide-[#ECEFE9] dark:divide-[#26302A]">
             {settings.times.map((time, idx) => {
               const enabled = settings.enabledSlots[idx] ?? true;
               if (!enabled) return null;
@@ -368,7 +367,9 @@ export const TodayView: React.FC<TodayViewProps> = ({
                 <div
                   key={`${idx}-${time}`}
                   className={`flex items-center gap-3 px-4 sm:px-5 py-3 transition-colors ${
-                    isNext ? 'bg-[#F3F6F3]' : 'hover:bg-[#FAFBF9]'
+                    isNext
+                      ? 'bg-[#F3F6F3] dark:bg-[#202B25]'
+                      : 'hover:bg-[#FAFBF9] dark:hover:bg-[#1F2823]'
                   }`}
                 >
                   <button
@@ -384,10 +385,10 @@ export const TodayView: React.FC<TodayViewProps> = ({
                     <span
                       className={`w-6 h-6 rounded-full border flex items-center justify-center transition-colors ${
                         isCompleted
-                          ? 'bg-[#3D5A4C] border-[#3D5A4C] text-white'
+                          ? 'bg-[#3D5A4C] dark:bg-[#4E7461] border-[#3D5A4C] dark:border-[#4E7461] text-white'
                           : isNext
-                            ? 'border-[#3D5A4C] bg-white'
-                            : 'border-[#C9D0C6] bg-white'
+                            ? 'border-[#3D5A4C] dark:border-[#6F9E86] bg-white dark:bg-[#1A211D]'
+                            : 'border-[#C9D0C6] dark:border-[#3D4B42] bg-white dark:bg-[#1A211D]'
                       }`}
                     >
                       {isCompleted && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
@@ -404,21 +405,21 @@ export const TodayView: React.FC<TodayViewProps> = ({
                         <span
                           className={`text-sm font-medium tabular-nums ${
                             isCompleted
-                              ? 'text-[#5A655E] line-through'
-                              : 'text-[#1C2420]'
+                              ? 'text-[#5A655E] dark:text-[#849188] line-through'
+                              : 'text-[#1C2420] dark:text-[#ECEFE9]'
                           }`}
                         >
                           {formatTime12h(time)}
                         </span>
-                        <span className="text-xs text-[#5A655E] truncate">
+                        <span className="text-xs text-[#5A655E] dark:text-[#9BA89F] truncate">
                           · {watchName}
                         </span>
                       </div>
-                      <p className="flex items-center gap-1 text-xs text-[#5A655E] truncate mt-0.5">
+                      <p className="flex items-center gap-1 text-xs text-[#5A655E] dark:text-[#9BA89F] truncate mt-0.5">
                         {slotVerse.isCustom && (
                           <Bookmark
                             aria-label="Custom verse"
-                            className="w-3 h-3 text-[#3D5A4C] fill-[#3D5A4C]/20 shrink-0"
+                            className="w-3 h-3 text-[#3D5A4C] dark:text-[#86B09A] fill-[#3D5A4C]/20 dark:fill-[#86B09A]/20 shrink-0"
                           />
                         )}
                         <span className="truncate">
@@ -434,7 +435,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
                         </span>
                       </p>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-[#8C968F] shrink-0" />
+                    <ChevronRight className="w-4 h-4 text-[#8C968F] dark:text-[#748279] shrink-0" />
                   </button>
                 </div>
               );
@@ -442,13 +443,13 @@ export const TodayView: React.FC<TodayViewProps> = ({
 
             {totalEnabled === 0 && (
               <div className="p-8 text-center">
-                <p className="text-sm text-[#5A655E] mb-3">
+                <p className="text-sm text-[#5A655E] dark:text-[#9BA89F] mb-3">
                   All daily watches are currently paused.
                 </p>
                 <button
                   type="button"
                   onClick={() => onNavigateTab('schedule')}
-                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#3D5A4C] text-white text-xs font-medium hover:bg-[#2F483C]"
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#3D5A4C] dark:bg-[#4E7461] text-white text-xs font-medium hover:bg-[#2F483C] dark:hover:bg-[#5B8570]"
                 >
                   Enable Daily Watches
                 </button>

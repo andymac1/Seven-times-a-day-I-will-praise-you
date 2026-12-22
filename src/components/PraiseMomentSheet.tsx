@@ -154,29 +154,29 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#1C2420]/50 backdrop-blur-sm sm:p-6"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#1C2420]/50 dark:bg-black/70 backdrop-blur-sm sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="praise-sheet-title"
     >
-      <div className="w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white border border-[#E3E6E0] shadow-2xl">
+      <div className="w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#1A211D] border border-[#E3E6E0] dark:border-[#2C3630] shadow-2xl">
         {/* Grab handle on mobile */}
         <div className="sm:hidden flex justify-center pt-3 pb-1">
-          <div className="w-10 h-1.5 rounded-full bg-[#DCE0D8]" />
+          <div className="w-10 h-1.5 rounded-full bg-[#DCE0D8] dark:bg-[#344039]" />
         </div>
 
         {/* Soothing botanical morning light banner */}
-        <div className="relative h-32 sm:h-40 overflow-hidden sm:rounded-t-3xl bg-[#3D5A4C]">
+        <div className="relative h-32 sm:h-40 overflow-hidden sm:rounded-t-3xl bg-[#3D5A4C] dark:bg-[#1F2F27]">
           <img
             src="/src/assets/images/sanctuary_morning_light_1797254979880.jpg"
             alt="Soft morning light through olive branches on stone"
             referrerPolicy="no-referrer"
-            className="w-full h-full object-cover opacity-85"
+            className="w-full h-full object-cover opacity-85 dark:brightness-85"
             onError={(e) => {
               e.currentTarget.style.display = 'none';
             }}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#1C2420]/80 via-[#1C2420]/35 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#1C2420]/80 via-[#1C2420]/35 to-transparent dark:from-[#0E1310]/88 dark:via-[#121714]/45" />
           <button
             type="button"
             onClick={onClose}
@@ -209,16 +209,16 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
         <form onSubmit={(e) => void handleSave(e)} className="p-6 space-y-6">
           {/* Scripture Card */}
           <div className="space-y-3">
-            <p className="font-scripture text-2xl sm:text-[26px] leading-[1.35] text-[#1C2420]">
+            <p className="font-scripture text-2xl sm:text-[26px] leading-[1.35] text-[#1C2420] dark:text-[#ECEFE9]">
               &ldquo;{activeVerse.text}&rdquo;
             </p>
             <div className="flex items-center justify-between gap-4 pt-1">
-              <span className="inline-flex flex-wrap items-center gap-1.5 text-sm font-medium text-[#3D5A4C]">
+              <span className="inline-flex flex-wrap items-center gap-1.5 text-sm font-medium text-[#3D5A4C] dark:text-[#86B09A]">
                 {activeVerse.isCustom && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider uppercase text-[#3D5A4C]">
-                    <Bookmark className="w-3 h-3 fill-[#3D5A4C]/20" />
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider uppercase text-[#3D5A4C] dark:text-[#86B09A]">
+                    <Bookmark className="w-3 h-3 fill-[#3D5A4C]/20 dark:fill-[#86B09A]/20" />
                     Custom
-                    <span aria-hidden="true" className="font-normal text-[#8C968F]">·</span>
+                    <span aria-hidden="true" className="font-normal text-[#8C968F] dark:text-[#66736B]">·</span>
                   </span>
                 )}
                 <span>
@@ -230,7 +230,7 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
                 onClick={() => {
                   setCycleOffset((c) => c + 1);
                 }}
-                className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-medium text-[#5A655E] hover:text-[#1C2420] hover:bg-[#EFF2ED] transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-medium text-[#5A655E] dark:text-[#9BA89F] hover:text-[#1C2420] dark:hover:text-[#ECEFE9] hover:bg-[#EFF2ED] dark:hover:bg-[#222B26] transition-colors whitespace-nowrap shrink-0"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 Another verse
@@ -238,21 +238,21 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
             </div>
             {(displayedVersion === 'ESV' ||
               (isApiBibleVersion(displayedVersion) && Boolean(liveCopyright))) && (
-              <p className="text-[11px] leading-relaxed text-[#6E7972]">
+              <p className="text-[11px] leading-relaxed text-[#6E7972] dark:text-[#849188]">
                 {displayedVersion === 'ESV' ? ESV_COPYRIGHT_NOTICE : liveCopyright}
               </p>
             )}
           </div>
 
-          <hr className="border-[#E9ECE6]" />
+          <hr className="border-[#E9ECE6] dark:border-[#26302A]" />
 
           {/* Gratitude Prompt & Journal Input */}
           <div className="space-y-3">
             {isEditingPrompt && onUpdateVersePrompt ? (
-              <div className="rounded-xl bg-[#F7F8F6] border border-[#DCE0D8] p-3 space-y-2.5">
+              <div className="rounded-xl bg-[#F7F8F6] dark:bg-[#141A16] border border-[#DCE0D8] dark:border-[#344039] p-3 space-y-2.5">
                 <label
                   htmlFor="sheet-prompt-editor"
-                  className="block text-[11px] font-medium text-[#5A655E]"
+                  className="block text-[11px] font-medium text-[#5A655E] dark:text-[#9BA89F]"
                 >
                   Edit prompt for {activeVerse.reference}
                 </label>
@@ -269,10 +269,10 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
                     }
                   }}
                   autoFocus
-                  className="w-full rounded-lg border border-[#C6D2C9] bg-white px-3 py-2 text-sm text-[#1C2420] focus:outline-none focus:ring-2 focus:ring-[#3D5A4C]/30 focus:border-[#3D5A4C] resize-none"
+                  className="w-full rounded-lg border border-[#C6D2C9] dark:border-[#344A3D] bg-white dark:bg-[#1A211D] px-3 py-2 text-sm text-[#1C2420] dark:text-[#ECEFE9] focus:outline-none focus:ring-2 focus:ring-[#3D5A4C]/30 dark:focus:ring-[#6F9E86]/45 focus:border-[#3D5A4C] dark:focus:border-[#6F9E86] resize-none"
                 />
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] tabular-nums text-[#6A756E]">
+                  <span className="text-[11px] tabular-nums text-[#6A756E] dark:text-[#8E9B92]">
                     {promptDraft.length} / 300
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -292,7 +292,7 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
                               setIsSavingPrompt(false);
                             }
                           }}
-                          className="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium text-[#5A655E] hover:text-[#1C2420] hover:bg-[#EFF2ED] disabled:opacity-45"
+                          className="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium text-[#5A655E] dark:text-[#9BA89F] hover:text-[#1C2420] dark:hover:text-[#ECEFE9] hover:bg-[#EFF2ED] dark:hover:bg-[#222B26] disabled:opacity-45"
                         >
                           Reset
                         </button>
@@ -303,7 +303,7 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
                         setIsEditingPrompt(false);
                         setPromptDraft('');
                       }}
-                      className="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium text-[#5A655E] hover:text-[#1C2420] hover:bg-[#EFF2ED]"
+                      className="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium text-[#5A655E] dark:text-[#9BA89F] hover:text-[#1C2420] dark:hover:text-[#ECEFE9] hover:bg-[#EFF2ED] dark:hover:bg-[#222B26]"
                     >
                       Cancel
                     </button>
@@ -326,7 +326,7 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
                           setIsSavingPrompt(false);
                         }
                       }}
-                      className="min-h-[34px] px-3 py-1 rounded-lg bg-[#3D5A4C] text-white text-xs font-medium hover:bg-[#2F483C] disabled:opacity-45"
+                      className="min-h-[34px] px-3 py-1 rounded-lg bg-[#3D5A4C] dark:bg-[#4E7461] text-white text-xs font-medium hover:bg-[#2F483C] dark:hover:bg-[#5B8570] disabled:opacity-45"
                     >
                       {isSavingPrompt ? 'Saving...' : 'Save Prompt'}
                     </button>
@@ -337,7 +337,7 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
               <div className="flex items-start justify-between gap-3">
                 <label
                   htmlFor="praise-journal-input"
-                  className="block text-sm font-medium text-[#1C2420] leading-relaxed"
+                  className="block text-sm font-medium text-[#1C2420] dark:text-[#ECEFE9] leading-relaxed"
                 >
                   {activeVerse.prompt}
                 </label>
@@ -350,7 +350,7 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
                     }}
                     aria-label="Edit prompt"
                     title="Edit prompt"
-                    className="min-h-[34px] min-w-[34px] -mr-1 -mt-1 flex items-center justify-center rounded-lg text-[#7D8881] hover:text-[#3D5A4C] hover:bg-[#EFF2ED] transition-colors shrink-0"
+                    className="min-h-[34px] min-w-[34px] -mr-1 -mt-1 flex items-center justify-center rounded-lg text-[#7D8881] dark:text-[#8E9B92] hover:text-[#3D5A4C] dark:hover:text-[#86B09A] hover:bg-[#EFF2ED] dark:hover:bg-[#222B26] transition-colors shrink-0"
                   >
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
@@ -358,7 +358,7 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
               </div>
             )}
             <div
-              className="inline-flex items-center rounded-xl bg-[#F1F3EE] p-1 gap-0.5"
+              className="inline-flex items-center rounded-xl bg-[#F1F3EE] dark:bg-[#121714] border border-transparent dark:border-[#2C3630] p-1 gap-0.5"
               role="group"
               aria-label="Entry type"
             >
@@ -368,8 +368,8 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
                 onClick={() => setEntryType('praise')}
                 className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
                   entryType === 'praise'
-                    ? 'bg-white text-[#1C2420] shadow-xs'
-                    : 'text-[#5A655E] hover:text-[#1C2420]'
+                    ? 'bg-white dark:bg-[#222B26] text-[#1C2420] dark:text-[#ECEFE9] shadow-xs'
+                    : 'text-[#5A655E] dark:text-[#9BA89F] hover:text-[#1C2420] dark:hover:text-[#ECEFE9]'
                 }`}
               >
                 Praise &amp; Gratitude
@@ -380,8 +380,8 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
                 onClick={() => setEntryType('prayer')}
                 className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
                   entryType === 'prayer'
-                    ? 'bg-white text-[#1C2420] shadow-xs'
-                    : 'text-[#5A655E] hover:text-[#1C2420]'
+                    ? 'bg-white dark:bg-[#222B26] text-[#1C2420] dark:text-[#ECEFE9] shadow-xs'
+                    : 'text-[#5A655E] dark:text-[#9BA89F] hover:text-[#1C2420] dark:hover:text-[#ECEFE9]'
                 }`}
               >
                 Prayer Request
@@ -398,9 +398,9 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
                   ? 'Write a prayer, burden, or request to revisit later and record how God answers...'
                   : 'Optional: write a brief prayer, gratitude note, or praise thought...'
               }
-              className="w-full rounded-2xl border border-[#DCE0D8] bg-[#F7F8F6] px-4 py-3.5 text-[15px] text-[#1C2420] placeholder:text-[#7D8881] focus:outline-none focus:ring-2 focus:ring-[#3D5A4C]/30 focus:border-[#3D5A4C] transition-colors resize-none"
+              className="w-full rounded-2xl border border-[#DCE0D8] dark:border-[#344039] bg-[#F7F8F6] dark:bg-[#141A16] px-4 py-3.5 text-[15px] text-[#1C2420] dark:text-[#ECEFE9] placeholder:text-[#7D8881] dark:placeholder:text-[#6E7D73] focus:outline-none focus:ring-2 focus:ring-[#3D5A4C]/30 dark:focus:ring-[#6F9E86]/45 focus:border-[#3D5A4C] dark:focus:border-[#6F9E86] transition-colors resize-none"
             />
-            <div className="flex items-center justify-between text-xs text-[#5A655E]">
+            <div className="flex items-center justify-between text-xs text-[#5A655E] dark:text-[#9BA89F]">
               <span>Theme</span>
               <span className="tabular-nums">{content.length} / 4000</span>
             </div>
@@ -412,8 +412,8 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
                   onClick={() => setTheme(item)}
                   className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     theme === item
-                      ? 'bg-[#3D5A4C] text-white'
-                      : 'bg-[#EFF2ED] text-[#5A655E] hover:text-[#1C2420]'
+                      ? 'bg-[#3D5A4C] dark:bg-[#4E7461] text-white'
+                      : 'bg-[#EFF2ED] dark:bg-[#222B26] text-[#5A655E] dark:text-[#9BA89F] hover:text-[#1C2420] dark:hover:text-[#ECEFE9]'
                   }`}
                 >
                   {item}
@@ -427,7 +427,7 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
             <button
               type="submit"
               disabled={!canSubmit}
-              className="flex-1 inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-xl bg-[#3D5A4C] text-white text-sm font-medium hover:bg-[#2F483C] disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+              className="flex-1 inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-xl bg-[#3D5A4C] dark:bg-[#4E7461] text-white text-sm font-medium hover:bg-[#2F483C] dark:hover:bg-[#5B8570] disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
             >
               {isSaving ? (
                 'Saving...'
@@ -453,9 +453,9 @@ export const PraiseMomentSheet: React.FC<PraiseMomentSheetProps> = ({
                 type="button"
                 onClick={() => void handleSilentPraise()}
                 disabled={isSaving}
-                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-xl border border-[#DCE0D8] bg-white text-[#1C2420] text-sm font-medium hover:bg-[#EFF2ED] transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-xl border border-[#DCE0D8] dark:border-[#344039] bg-white dark:bg-[#1A211D] text-[#1C2420] dark:text-[#ECEFE9] text-sm font-medium hover:bg-[#EFF2ED] dark:hover:bg-[#222B26] transition-colors whitespace-nowrap shrink-0"
               >
-                <Check className="w-4 h-4 text-[#3D5A4C]" />
+                <Check className="w-4 h-4 text-[#3D5A4C] dark:text-[#86B09A]" />
                 Mark Praised Only
               </button>
             )}
